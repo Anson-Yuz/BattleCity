@@ -36,6 +36,11 @@
             justify-content: space-between;
             font-size: 8px;
             color: #fff;
+            line-height: 1.2;
+        }
+
+        .status-bar span {
+            text-align: center;
         }
 
         #gameCanvas {
@@ -56,10 +61,10 @@
 <body>
     <div class="game-wrapper">
         <div class="status-bar">
-            <span id="scoreDisplay">SCORE:0</span>
-            <span id="hiScoreDisplay">HI:0</span>
+            <span id="scoreDisplay">SCORE<br>0</span>
+            <span id="hiScoreDisplay">HI<br>0</span>
             <span id="levelDisplay">ROUND 1</span>
-            <span id="livesDisplay">LIVES:3</span>
+            <span id="livesDisplay">LIVES<br>3</span>
         </div>
         <canvas id="gameCanvas" width="256" height="240"></canvas>
         <div class="controls-hint">ARROWS/WASD:MOVE SPACE:FIRE P:PAUSE R:RESET</div>

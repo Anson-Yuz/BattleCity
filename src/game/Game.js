@@ -984,11 +984,18 @@ export class Game {
     }
 
     renderBrick(x, y) {
+        // 砖墙基础色
         this.ctx.fillStyle = '#8B4513';
         this.ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+        // 砖块纹理 - 2x2排列
         this.ctx.fillStyle = '#A0522D';
         this.ctx.fillRect(x+1, y+1, 6, 6);
+        this.ctx.fillRect(x+9, y+1, 6, 6);
+        this.ctx.fillRect(x+1, y+9, 6, 6);
         this.ctx.fillRect(x+9, y+9, 6, 6);
+
+        // 砖缝
         this.ctx.fillStyle = '#5D3A1A';
         this.ctx.fillRect(x+8, y, 1, TILE_SIZE);
         this.ctx.fillRect(x, y+8, TILE_SIZE, 1);
@@ -1011,17 +1018,19 @@ export class Game {
         const x = this.baseX * TILE_SIZE;
         const y = this.baseY * TILE_SIZE;
 
-        // 基地 - 白色方块
+        // 基地 - 白色方块带边框
         this.ctx.fillStyle = '#FFF';
         this.ctx.fillRect(x+2, y+2, 12, 12);
+        this.ctx.fillStyle = '#000';
+        this.ctx.fillRect(x+3, y+3, 10, 10);
+        this.ctx.fillStyle = '#FFF';
+        this.ctx.fillRect(x+4, y+4, 8, 8);
 
-        // 旗杆
+        // 旗帜图标
         this.ctx.fillStyle = '#FFD700';
-        this.ctx.fillRect(x+7, y-4, 2, 8);
-
-        // 旗子
+        this.ctx.fillRect(x+7, y-2, 2, 6);
         this.ctx.fillStyle = '#FF0000';
-        this.ctx.fillRect(x+9, y-4, 6, 4);
+        this.ctx.fillRect(x+9, y-2, 5, 4);
     }
 
     renderPlayer() {
@@ -1038,16 +1047,22 @@ export class Game {
         this.ctx.fillRect(x, y+2, 3, 12);
         this.ctx.fillRect(x+13, y+2, 3, 12);
 
+        // 炮塔
+        this.ctx.fillStyle = '#388E3C';
+        this.ctx.beginPath();
+        this.ctx.arc(x+8, y+8, 4, 0, Math.PI * 2);
+        this.ctx.fill();
+
         // 炮管
         this.ctx.fillStyle = '#1B5E20';
         if (p.dir === DIR.UP) {
-            this.ctx.fillRect(x+6, y-4, 4, 8);
+            this.ctx.fillRect(x+6, y-4, 4, 10);
         } else if (p.dir === DIR.DOWN) {
-            this.ctx.fillRect(x+6, y+12, 4, 8);
+            this.ctx.fillRect(x+6, y+10, 4, 10);
         } else if (p.dir === DIR.LEFT) {
-            this.ctx.fillRect(x-4, y+6, 8, 4);
+            this.ctx.fillRect(x-4, y+6, 10, 4);
         } else {
-            this.ctx.fillRect(x+12, y+6, 8, 4);
+            this.ctx.fillRect(x+10, y+6, 10, 4);
         }
     }
 
@@ -1057,25 +1072,44 @@ export class Game {
 
         // 颜色根据类型
         let color = '#F44336'; // basic - 红
-        if (e.type === 'fast') color = '#FFEB3B'; // 黄
-        if (e.type === 'armored') color = '#2196F3'; // 蓝
+        let darkColor = '#B71C1C';
+        let turretColor = '#D32F2F';
+        if (e.type === 'fast') {
+            color = '#FFEB3B'; // 黄
+            darkColor = '#F9A825';
+            turretColor = '#FFEE58';
+        }
+        if (e.type === 'armored') {
+            color = '#2196F3'; // 蓝
+            darkColor = '#1565C0';
+            turretColor = '#42A5F5';
+        }
 
+        // 坦克主体
         this.ctx.fillStyle = color;
         this.ctx.fillRect(x+2, y+2, 12, 12);
 
-        this.ctx.fillStyle = '#B71C1C';
+        // 履带
+        this.ctx.fillStyle = darkColor;
         this.ctx.fillRect(x, y+2, 3, 12);
         this.ctx.fillRect(x+13, y+2, 3, 12);
 
-        this.ctx.fillStyle = '#0D47A1';
+        // 炮塔
+        this.ctx.fillStyle = turretColor;
+        this.ctx.beginPath();
+        this.ctx.arc(x+8, y+8, 4, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 炮管
+        this.ctx.fillStyle = darkColor;
         if (e.dir === DIR.UP) {
-            this.ctx.fillRect(x+6, y-4, 4, 8);
+            this.ctx.fillRect(x+6, y-4, 4, 10);
         } else if (e.dir === DIR.DOWN) {
-            this.ctx.fillRect(x+6, y+12, 4, 8);
+            this.ctx.fillRect(x+6, y+10, 4, 10);
         } else if (e.dir === DIR.LEFT) {
-            this.ctx.fillRect(x-4, y+6, 8, 4);
+            this.ctx.fillRect(x-4, y+6, 10, 4);
         } else {
-            this.ctx.fillRect(x+12, y+6, 8, 4);
+            this.ctx.fillRect(x+10, y+6, 10, 4);
         }
     }
 
