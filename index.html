@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battle City - 坦克大战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            width: 520px;
+            padding: 10px;
+            background: #16213e;
+            border: 3px solid #0f3460;
+            border-radius: 5px;
+        }
+
+        .game-header span {
+            color: #e94560;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 0 10px #e94560;
+        }
+
+        #gameCanvas {
+            border: 4px solid #0f3460;
+            border-radius: 5px;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.3);
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .controls-info {
+            color: #a0a0a0;
+            font-size: 14px;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .controls-info kbd {
+            background: #16213e;
+            padding: 3px 8px;
+            border-radius: 3px;
+            border: 1px solid #0f3460;
+            color: #e94560;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <span id="scoreDisplay">分数: 0</span>
+            <span id="levelDisplay">关卡: 1</span>
+            <span id="livesDisplay">生命: 3</span>
+            <span id="enemiesDisplay">敌人: 20</span>
+        </div>
+        <canvas id="gameCanvas" width="520" height="480"></canvas>
+        <div class="controls-info">
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或 <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 移动 |
+            <kbd>空格</kbd> 射击 |
+            <kbd>P</kbd> 暂停 |
+            <kbd>R</kbd> 重新开始
+        </div>
+    </div>
+
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>
