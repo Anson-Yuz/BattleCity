@@ -6,69 +6,25 @@
     <title>Battle City - 坦克大战</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-
         body {
             background: #000;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            font-family: 'Press Start 2P', 'Courier New', monospace;
-            image-rendering: pixelated;
-            image-rendering: crisp-edges;
             overflow: hidden;
         }
-
-        .game-wrapper {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 5px;
-        }
-
-        /* 顶部状态栏 - 像素风格 */
-        .status-bar {
-            width: 256px;
-            background: #000;
-            border: 2px solid #555;
-            padding: 2px 4px;
-            display: flex;
-            justify-content: space-between;
-            font-size: 8px;
-            color: #fff;
-            line-height: 1.2;
-        }
-
-        .status-bar span {
-            text-align: center;
-        }
-
         #gameCanvas {
             border: 2px solid #555;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
-
-        .controls-hint {
-            font-size: 7px;
-            color: #666;
-            text-align: center;
-            margin-top: 3px;
-        }
     </style>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="game-wrapper">
-        <div class="status-bar">
-            <span id="scoreDisplay">SCORE<br>0</span>
-            <span id="hiScoreDisplay">HI<br>0</span>
-            <span id="levelDisplay">ROUND 1</span>
-            <span id="livesDisplay">LIVES<br>3</span>
-        </div>
-        <canvas id="gameCanvas" width="256" height="240"></canvas>
-        <div class="controls-hint">ARROWS/WASD:MOVE SPACE:FIRE P:PAUSE R:RESET</div>
-    </div>
+    <!-- 原版FC无顶部状态栏，UI直接绘制在游戏画面内 -->
+    <!-- 256x224 为原版FC可视区域，分辨率适配 -->
+    <canvas id="gameCanvas" width="256" height="224"></canvas>
     <script type="module" src="src/main.js"></script>
 </body>
 </html>
