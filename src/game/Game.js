@@ -53,21 +53,21 @@ const BASE_X = 6, BASE_Y = 12;
 const PLAYER_SPAWN_X = 1, PLAYER_SPAWN_Y = 10;
 
 // ========== 原版关卡地图 ==========
-// 原版第1关布局：基地在(6,12)，顶部敌人出生点
+// 原版第1关布局：基地在(6,12)，顶部敌人出生点，砖墙迷宫掩护
 const LEVELS = [
     // 第1关 - 经典布局（1985原版）
     [
         [2,2,2,2,2,2,2,2,2,2,2,2,2],  // y=0  顶部钢铁墙（边界）
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=1  敌人出生区
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=2
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=3
+        [2,0,1,0,0,1,0,1,0,0,1,0,2],  // y=3  砖墙分隔
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=4
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=5
+        [2,1,0,0,0,0,1,0,0,0,0,1,2],  // y=5  中央砖墙
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=6
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=7
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=8
+        [2,1,0,0,0,0,1,0,0,0,0,1,2],  // y=8  中央砖墙
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=9
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=10
+        [2,0,1,0,0,1,0,1,0,0,1,0,2],  // y=10 砖墙分隔
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=11
         [2,2,2,2,2,2,6,2,2,2,2,2,2]   // y=12 底部基地+钢铁墙
     ],
@@ -76,14 +76,14 @@ const LEVELS = [
         [2,2,2,2,2,2,2,2,2,2,2,2,2],  // y=0  顶部钢铁墙
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=1  敌人出生区
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=2
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=3
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=4
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=5
-        [2,0,0,0,0,6,0,0,0,0,0,0,2],  // y=6  基地在中央
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=7
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=8
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=9
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=10
+        [2,0,1,1,0,0,0,0,0,1,1,0,2],  // y=3  顶部砖墙
+        [2,0,1,0,0,0,0,0,0,0,1,0,2],  // y=4
+        [2,0,0,0,0,1,1,1,0,0,0,0,2],  // y=5  中部砖墙
+        [2,0,0,0,0,1,6,1,0,0,0,0,2],  // y=6  基地在中央
+        [2,0,0,0,0,1,0,1,0,0,0,0,2],  // y=7
+        [2,0,0,0,0,1,1,1,0,0,0,0,2],  // y=8  中部砖墙
+        [2,0,1,0,0,0,0,0,0,0,1,0,2],  // y=9
+        [2,0,1,1,0,0,0,0,0,1,1,0,2],  // y=10 底部砖墙
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=11
         [2,2,2,2,2,2,6,2,2,2,2,2,2]   // y=12 底部基地
     ],
@@ -91,17 +91,17 @@ const LEVELS = [
     [
         [2,2,2,2,2,2,2,2,2,2,2,2,2],  // y=0  顶部钢铁墙
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=1  敌人出生区
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=2
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=3
+        [2,0,1,1,1,1,0,1,1,1,1,0,2],  // y=2  顶部迷宫
+        [2,0,1,0,0,0,0,0,0,0,1,0,2],  // y=3
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=4
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=5
-        [2,0,0,0,0,6,0,0,0,0,0,0,2],  // y=6  基地在中央
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=7
+        [2,0,0,0,1,1,0,1,1,0,0,0,2],  // y=5  中央通道
+        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=6
+        [2,0,0,0,1,1,0,1,1,0,0,0,2],  // y=7  中央通道
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=8
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=9
-        [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=10
+        [2,0,1,0,0,0,0,0,0,0,1,0,2],  // y=9
+        [2,0,1,1,1,1,6,1,1,1,1,0,2],  // y=10 底部迷宫+基地
         [2,0,0,0,0,0,0,0,0,0,0,0,2],  // y=11
-        [2,2,2,2,2,2,6,2,2,2,2,2,2]   // y=12 底部基地
+        [2,2,2,2,2,2,2,2,2,2,2,2,2]   // y=12 底部钢铁墙
     ]
 ];
 
@@ -759,17 +759,17 @@ export class Game {
                 localStorage.setItem('bc_hi', this.hiScore.toString());
             }
         } else {
-            // 重生
+            // 重生 - 原版约2秒无敌时间
             this.player.x = PLAYER_SPAWN_X * TILE;
             this.player.y = PLAYER_SPAWN_Y * TILE;
             this.player.dir = DIR_UP;
             this.playerInvincible = true;
-            this.playerInvincibleTimer = 30;
+            this.playerInvincibleTimer = 120; // 2秒@60fps
         }
     }
 
     addExplosion(x, y) {
-        this.explosions.push({ x, y, frame: 0 });
+        this.explosions.push({ x, y, frame: 0, type: 'normal' });
     }
 
     checkWin() {
@@ -871,6 +871,9 @@ export class Game {
     }
 
     renderGame() {
+        // 绘制顶部状态栏（原版FC风格，UI画在游戏画面上方）
+        this.renderHUD();
+
         // 地图
         for (let y = 0; y < GRID_H; y++) {
             for (let x = 0; x < GRID_W; x++) {
@@ -919,6 +922,44 @@ export class Game {
         // 爆炸
         for (const exp of this.explosions) {
             this.renderExplosion(exp);
+        }
+    }
+
+    /**
+     * 渲染原版FC风格HUD（画在游戏画面上方）
+     * 第一行显示：SCORE | HI | ROUND
+     */
+    renderHUD() {
+        const hudY = 8; // 第一行Y位置
+
+        // 分数（左侧）
+        this.ctx.fillStyle = '#FFF';
+        this.ctx.font = '8px "Press Start 2P", monospace';
+        this.ctx.textAlign = 'left';
+        this.ctx.fillText(`SCORE`, 8, hudY);
+        this.ctx.fillText(`${this.score}`, 8, hudY + 12);
+
+        // 最高分（中间）
+        this.ctx.textAlign = 'center';
+        this.ctx.fillText(`HI`, 128, hudY);
+        this.ctx.fillText(`${this.hiScore}`, 128, hudY + 12);
+
+        // 关卡（右侧）
+        this.ctx.textAlign = 'right';
+        this.ctx.fillText(`ROUND`, 248, hudY);
+        this.ctx.fillText(`${this.round}`, 248, hudY + 12);
+
+        // 第二行：生命数（画坦克图标表示）
+        const livesY = hudY + 24;
+        this.ctx.textAlign = 'left';
+        this.ctx.fillText('TANKS', 8, livesY);
+
+        // 绘制坦克图标表示剩余生命
+        for (let i = 0; i < this.lives; i++) {
+            const iconX = 56 + i * 12;
+            // 绿色小坦克图标
+            this.ctx.fillStyle = '#4CAF50';
+            this.ctx.fillRect(iconX, livesY - 8, 8, 8);
         }
     }
 
@@ -1093,14 +1134,33 @@ export class Game {
     }
 
     renderExplosion(exp) {
-        const t = exp.frame / 15;
-        const radius = 4 + t * 8;
-        const alpha = 1 - t;
+        // 原版FC爆炸动画：方形扩展（4帧）
+        const t = exp.frame;
 
-        this.ctx.fillStyle = `rgba(255, ${Math.floor(100 * (1-t))}, 0, ${alpha})`;
-        this.ctx.beginPath();
-        this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
-        this.ctx.fill();
+        if (t < 4) {
+            // 第1帧：小方形
+            const size = 4;
+            this.ctx.fillStyle = '#FFF';
+            this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
+        } else if (t < 8) {
+            // 第2帧：橙色方形扩大
+            const size = 6 + (t - 4) * 2;
+            this.ctx.fillStyle = '#FFA500';
+            this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
+        } else if (t < 12) {
+            // 第3帧：红橙色
+            const size = 14 - (t - 8);
+            this.ctx.fillStyle = '#FF4500';
+            this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
+        } else {
+            // 第4帧：消失
+            const alpha = Math.max(0, 1 - (t - 12) / 4);
+            this.ctx.fillStyle = `rgba(255, 100, 0, ${alpha})`;
+            const size = 10 - (t - 12) * 2;
+            if (size > 0) {
+                this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
+            }
+        }
     }
 
     renderPause() {

@@ -13,6 +13,7 @@
             align-items: center;
             min-height: 100vh;
             overflow: hidden;
+            font-family: 'Press Start 2P', 'Courier New', monospace;
         }
         #gameCanvas {
             border: 2px solid #555;
@@ -22,9 +23,8 @@
     </style>
 </head>
 <body>
-    <!-- 原版FC无顶部状态栏，UI直接绘制在游戏画面内 -->
-    <!-- 256x224 为原版FC可视区域，分辨率适配 -->
-    <canvas id="gameCanvas" width="256" height="224"></canvas>
+    <!-- 原版FC风格：UI直接绘制在游戏画面上方区域 -->
+    <canvas id="gameCanvas" width="256" height="240"></canvas>
     <script type="module" src="src/main.js"></script>
 </body>
 </html>
