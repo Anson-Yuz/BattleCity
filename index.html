@@ -5,87 +5,64 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Battle City - 坦克大战</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            background: #1a1a2e;
+            background: #000;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            font-family: 'Courier New', monospace;
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
             overflow: hidden;
         }
 
-        .game-container {
+        .game-wrapper {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 10px;
+            gap: 5px;
         }
 
-        .game-header {
+        /* 顶部状态栏 - 像素风格 */
+        .status-bar {
+            width: 256px;
+            background: #000;
+            border: 2px solid #555;
+            padding: 2px 4px;
             display: flex;
             justify-content: space-between;
-            width: 520px;
-            padding: 10px;
-            background: #16213e;
-            border: 3px solid #0f3460;
-            border-radius: 5px;
-        }
-
-        .game-header span {
-            color: #e94560;
-            font-size: 18px;
-            font-weight: bold;
-            text-shadow: 0 0 10px #e94560;
+            font-size: 8px;
+            color: #fff;
         }
 
         #gameCanvas {
-            border: 4px solid #0f3460;
-            border-radius: 5px;
-            box-shadow: 0 0 30px rgba(233, 69, 96, 0.3);
+            border: 2px solid #555;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
 
-        .controls-info {
-            color: #a0a0a0;
-            font-size: 14px;
+        .controls-hint {
+            font-size: 7px;
+            color: #666;
             text-align: center;
-            margin-top: 10px;
-        }
-
-        .controls-info kbd {
-            background: #16213e;
-            padding: 3px 8px;
-            border-radius: 3px;
-            border: 1px solid #0f3460;
-            color: #e94560;
+            margin-top: 3px;
         }
     </style>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="game-container">
-        <div class="game-header">
-            <span id="scoreDisplay">分数: 0</span>
-            <span id="levelDisplay">关卡: 1</span>
-            <span id="livesDisplay">生命: 3</span>
-            <span id="enemiesDisplay">敌人: 20</span>
+    <div class="game-wrapper">
+        <div class="status-bar">
+            <span id="scoreDisplay">SCORE:0</span>
+            <span id="hiScoreDisplay">HI-SCORE:0</span>
+            <span id="levelDisplay">ROUND 1</span>
         </div>
-        <canvas id="gameCanvas" width="520" height="480"></canvas>
-        <div class="controls-info">
-            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或 <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 移动 |
-            <kbd>空格</kbd> 射击 |
-            <kbd>P</kbd> 暂停 |
-            <kbd>R</kbd> 重新开始
-        </div>
+        <canvas id="gameCanvas" width="256" height="240"></canvas>
+        <div class="controls-hint">ARROWS/WASD:MOVE SPACE:FIRE P:PAUSE R:RESET</div>
     </div>
-
     <script type="module" src="src/main.js"></script>
 </body>
 </html>
