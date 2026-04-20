@@ -71,7 +71,7 @@ export class Game {
         this.enemiesDestroyed = 0;     // 已消灭
         this.enemiesPerWave = 4;        // 每波4个
         this.maxEnemiesOnScreen = 4;    // 屏幕上最多4个
-        this.spawnInterval = 150;       // 生成间隔(帧)
+        this.spawnInterval = 50;       // 生成间隔(帧) - 原版约0.8秒
         this.spawnTimer = 0;
 
         // 子弹数组
@@ -659,8 +659,17 @@ export class Game {
                 return !this.isPositionOccupied(x, y);
             });
 
-            if (spawns.length > 0) {
-                const sp = spawns[0];
+            // 每波生成最多4个敌人
+            const toSpawn = Math.min(
+                this.enemiesPerWave,
+                this.enemiesInLevel - this.enemiesSpawned,
+                spawns.length,
+                this.maxEnemiesOnScreen - this.enemies.length
+            );
+
+            for (let i = 0; i < toSpawn && spawns.length > 0; i++) {
+                const idx = Math.floor(Math.random() * spawns.length);
+                const sp = spawns.splice(idx, 1)[0];
                 const type = ['basic', 'fast', 'armored'][Math.floor(Math.random() * 3)];
 
                 this.enemies.push({
@@ -828,6 +837,7 @@ export class Game {
         document.getElementById('scoreDisplay').textContent = `SCORE:${this.score}`;
         document.getElementById('hiScoreDisplay').textContent = `HI-SCORE:${this.hiScore}`;
         document.getElementById('levelDisplay').textContent = `ROUND ${this.round}`;
+        document.getElementById('livesDisplay').textContent = `LIVES:${this.lives}`;
     }
 
     render() {
