@@ -3,44 +3,26 @@
  */
 export class InputHandler {
     constructor() {
-        this.keys = {
-            up: false,
-            down: false,
-            left: false,
-            right: false,
-            shoot: false
-        };
+        this.keys = { up: false, down: false, left: false, right: false, shoot: false };
         this.prevShoot = false;
 
-        document.addEventListener('keydown', (e) => this.onKey(e, true));
-        document.addEventListener('keyup', (e) => this.onKey(e, false));
-    }
+        document.addEventListener('keydown', e => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || k === 'arrowup') { this.keys.up = true; e.preventDefault(); }
+            if (k === 's' || k === 'arrowdown') { this.keys.down = true; e.preventDefault(); }
+            if (k === 'a' || k === 'arrowleft') { this.keys.left = true; e.preventDefault(); }
+            if (k === 'd' || k === 'arrowright') { this.keys.right = true; e.preventDefault(); }
+            if (k === ' ') { this.keys.shoot = true; e.preventDefault(); }
+        });
 
-    onKey(e, pressed) {
-        const k = e.key.toLowerCase();
-
-        switch(k) {
-            case 'w': case 'arrowup':
-                this.keys.up = pressed;
-                e.preventDefault();
-                break;
-            case 's': case 'arrowdown':
-                this.keys.down = pressed;
-                e.preventDefault();
-                break;
-            case 'a': case 'arrowleft':
-                this.keys.left = pressed;
-                e.preventDefault();
-                break;
-            case 'd': case 'arrowright':
-                this.keys.right = pressed;
-                e.preventDefault();
-                break;
-            case ' ':
-                this.keys.shoot = pressed;
-                e.preventDefault();
-                break;
-        }
+        document.addEventListener('keyup', e => {
+            const k = e.key.toLowerCase();
+            if (k === 'w' || k === 'arrowup') this.keys.up = false;
+            if (k === 's' || k === 'arrowdown') this.keys.down = false;
+            if (k === 'a' || k === 'arrowleft') this.keys.left = false;
+            if (k === 'd' || k === 'arrowright') this.keys.right = false;
+            if (k === ' ') { this.keys.shoot = false; this.prevShoot = false; }
+        });
     }
 
     get() {

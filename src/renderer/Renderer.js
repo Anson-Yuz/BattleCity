@@ -1,5 +1,5 @@
 /**
- * 渲染器 - 简化版，因为Game.js已经包含渲染逻辑
+ * 渲染器
  */
 export class Renderer {
     constructor(canvas) {
