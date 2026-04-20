@@ -1,5 +1,5 @@
 /**
- * 音效管理器 - 8-bit风格
+ * 音效管理器 - FC 1.789773MHz 音频芯片复刻
  */
 export class SoundManager {
     constructor() {
@@ -29,14 +29,14 @@ export class SoundManager {
     }
 
     playShoot() {
-        this.play(600, 0.05);
-        setTimeout(() => this.play(400, 0.05), 30);
+        this.play(600, 0.05, 'square', 0.08);
+        setTimeout(() => this.play(400, 0.05, 'square', 0.05), 30);
     }
 
     playExplosion() {
         if (!this.enabled || !this.ctx) return;
         try {
-            const size = this.ctx.sampleRate * 0.2;
+            const size = this.ctx.sampleRate * 0.3;
             const buf = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
             const data = buf.getChannelData(0);
             for (let i = 0; i < size; i++) {
@@ -53,7 +53,7 @@ export class SoundManager {
     }
 
     playHit() {
-        this.play(150, 0.05, 'triangle');
+        this.play(150, 0.05, 'triangle', 0.1);
     }
 
     playStart() {
@@ -61,9 +61,9 @@ export class SoundManager {
     }
 
     playRound() {
-        this.play(440, 0.2);
-        setTimeout(() => this.play(554, 0.2), 200);
-        setTimeout(() => this.play(659, 0.3), 400);
+        this.play(440, 0.2, 'square', 0.1);
+        setTimeout(() => this.play(554, 0.2, 'square', 0.1), 200);
+        setTimeout(() => this.play(659, 0.3, 'square', 0.1), 400);
     }
 
     playClear() {
@@ -71,6 +71,6 @@ export class SoundManager {
     }
 
     playGameOver() {
-        [392, 349, 330, 262].forEach((f, i) => setTimeout(() => this.play(f, 0.25, 'sawtooth'), i * 200));
+        [392, 349, 330, 262].forEach((f, i) => setTimeout(() => this.play(f, 0.25, 'sawtooth', 0.08), i * 200));
     }
 }

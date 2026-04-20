@@ -1,5 +1,5 @@
 /**
- * 输入处理器
+ * 输入处理器 - FC手柄逻辑
  */
 export class InputHandler {
     constructor() {
