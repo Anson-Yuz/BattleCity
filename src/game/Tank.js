@@ -41,7 +41,7 @@ export class Tank {
         this.height = TILE_SIZE;
 
         // 移动属性
-        this.speed = owner === 'player' ? 3 : 2;
+        this.speed = owner === 'player' ? 2 : 1.5;  // 原版FC: 玩家2, 敌人1.5(见ENEMY_DATA)
         this.direction = Direction.UP;
         this.moving = false;
 

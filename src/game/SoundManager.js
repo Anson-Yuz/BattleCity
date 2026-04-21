@@ -5,26 +5,34 @@ export class SoundManager {
     constructor() {
         this.ctx = null;
         this.enabled = true;
+    }
+
+    getCtx() {
+        if (this.ctx) return this.ctx;
+        if (!this.enabled) return null;
         try {
             this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         } catch(e) {
             this.enabled = false;
+            return null;
         }
+        return this.ctx;
     }
 
     play(freq, duration, type = 'square', vol = 0.1) {
-        if (!this.enabled || !this.ctx) return;
+        const ctx = this.getCtx();
+        if (!ctx) return;
         try {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
             osc.type = type;
             osc.frequency.value = freq;
             gain.gain.value = vol;
-            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
             osc.connect(gain);
-            gain.connect(this.ctx.destination);
+            gain.connect(ctx.destination);
             osc.start();
-            osc.stop(this.ctx.currentTime + duration);
+            osc.stop(ctx.currentTime + duration);
         } catch(e) {}
     }
 
@@ -34,20 +42,21 @@ export class SoundManager {
     }
 
     playExplosion() {
-        if (!this.enabled || !this.ctx) return;
+        const ctx = this.getCtx();
+        if (!ctx) return;
         try {
-            const size = this.ctx.sampleRate * 0.3;
-            const buf = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+            const size = ctx.sampleRate * 0.3;
+            const buf = ctx.createBuffer(1, size, ctx.sampleRate);
             const data = buf.getChannelData(0);
             for (let i = 0; i < size; i++) {
                 data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i/size, 2);
             }
-            const src = this.ctx.createBufferSource();
-            const gain = this.ctx.createGain();
+            const src = ctx.createBufferSource();
+            const gain = ctx.createGain();
             src.buffer = buf;
             gain.gain.value = 0.2;
             src.connect(gain);
-            gain.connect(this.ctx.destination);
+            gain.connect(ctx.destination);
             src.start();
         } catch(e) {}
     }
