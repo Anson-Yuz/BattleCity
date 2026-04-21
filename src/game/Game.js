@@ -886,8 +886,15 @@ export class Game {
     }
 
     renderGame() {
-        // 绘制顶部状态栏（原版FC风格，UI画在游戏画面上方）
-        this.renderHUD();
+        // 保存context状态
+        this.ctx.save();
+
+        // 地图渲染区域：从y=24开始（HUD占用0-23区域）
+        // 使用clip限制地图绘制区域，不覆盖HUD
+        const HUD_HEIGHT = 24;
+        this.ctx.beginPath();
+        this.ctx.rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT);
+        this.ctx.clip();
 
         // 地图
         for (let y = 0; y < GRID_H; y++) {
@@ -937,7 +944,7 @@ export class Game {
             if (this.spriteManager && this.spriteManager.loaded) {
                 this.spriteManager.drawBullet(b.x, b.y, false);
             } else {
-                this.ctx.fillStyle = '#FF5722';
+                this.ctx.fillStyle = '#FFF';
                 this.ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
             }
         }
@@ -946,6 +953,10 @@ export class Game {
         for (const exp of this.explosions) {
             this.renderExplosion(exp);
         }
+
+        // 恢复context，绘制HUD（在最上层）
+        this.ctx.restore();
+        this.renderHUD();
     }
 
     /**
