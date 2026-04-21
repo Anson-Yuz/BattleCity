@@ -14,18 +14,22 @@ export class SpriteManager {
     async load() {
         const loadImage = (src) => new Promise((resolve, reject) => {
             const img = new Image();
-            img.onload = () => resolve(img);
-            img.onerror = reject;
+            img.onload = () => { console.log('Sprite loaded:', src); resolve(img); };
+            img.onerror = (e) => { console.error('Sprite failed:', src, e); reject(e); };
             img.src = src;
         });
 
         try {
+            console.log('Starting sprite load...');
             this.sprites.misc = await loadImage('./src/assets/Miscellaneous.png');
             this.sprites.ground = await loadImage('./src/assets/Ground.png');
             this.sprites.tanks = await loadImage('./src/assets/Tanks.png');
             this.sprites.general = await loadImage('./src/assets/General-Sprites.png');
             this.sprites.bullet = await loadImage('./src/assets/Bullet.png');
-            this.loaded = true;
+            console.log('All sprites loaded successfully');
+            // TEMPORARILY DISABLED: sprite coordinates need verification
+            // this.loaded = true;
+            this.loaded = false; // Force fallback until sprite coordinates are verified
         } catch (e) {
             console.warn('Sprite load failed, falling back to fillRect:', e);
             this.loaded = false;
