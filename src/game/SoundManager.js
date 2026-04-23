@@ -36,11 +36,22 @@ export class SoundManager {
         if (!this.enabled) return null;
         try {
             this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            // 尝试恢复 (处理浏览器自动播放策略)
+            this.ctx.resume && this.ctx.resume();
         } catch(e) {
             this.enabled = false;
             return null;
         }
         return this.ctx;
+    }
+
+    /**
+     * 确保AudioContext已启动 (在用户交互后调用)
+     */
+    resumeAudio() {
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
     }
 
     /**

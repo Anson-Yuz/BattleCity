@@ -186,6 +186,11 @@ export class Game {
 
     setupInput() {
         document.addEventListener('keydown', e => {
+            // 恢复AudioContext (处理浏览器自动播放策略)
+            if (this.sound && this.sound.resumeAudio) {
+                this.sound.resumeAudio();
+            }
+
             if (e.key === 'p' || e.key === 'P') {
                 if (this.state === STATE.PLAYING) this.paused = !this.paused;
                 return;
