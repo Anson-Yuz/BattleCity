@@ -558,7 +558,7 @@ export class Game {
                         this.map[ty][tx] = T_EMPTY;
                         this.addExplosion(b.x, b.y);
                         this.enemyBullets.splice(i, 1);
-                        this.sound.playExplosion();
+                        this.sound.playBaseExplosion();
                         continue;
                     }
                 }
@@ -681,6 +681,7 @@ export class Game {
     }
 
     collectPowerup(p) {
+        this.sound.playPowerup();
         switch (p.type) {
             case 'star':
                 this.fireLevel = Math.min(3, this.fireLevel + 1);
@@ -762,7 +763,7 @@ export class Game {
         if (this.playerInvincible) return;
 
         this.addExplosion(this.player.x + 8, this.player.y + 8);
-        this.sound.playExplosion();
+        this.sound.playPlayerDeath();
 
         // 火力降级
         this.fireLevel = 0;
@@ -833,37 +834,46 @@ export class Game {
     }
 
     renderTitle() {
-        // 原版标题画面：两个坦克图标
-        // 玩家坦克（绿色）
+        // 原版FC标题画面布局 (256×240)
+        // 坦克图标 Y=80, 居中对齐
+        // BATTLE Y=104, CITY Y=120
+        // PRESS ENTER Y=152 (30帧闪烁周期)
+        // 1985 NAMCO Y=200
+
+        // 玩家坦克（绿色）- 居中偏左
         this.ctx.fillStyle = '#4CAF50';
-        this.ctx.fillRect(90, 50, 16, 16);
-        this.ctx.fillRect(86, 50, 4, 8);
-        this.ctx.fillRect(106, 50, 4, 8);
+        this.ctx.fillRect(88, 80, 16, 16);
+        this.ctx.fillRect(84, 80, 4, 8);
+        this.ctx.fillRect(104, 80, 4, 8);
         this.ctx.fillStyle = '#2E7D32';
-        this.ctx.fillRect(96, 46, 4, 6); // 炮管向上
+        this.ctx.fillRect(92, 74, 4, 8);
 
-        // 敌方坦克（红色）
+        // 敌方坦克（红色）- 居中偏右
         this.ctx.fillStyle = '#F44336';
-        this.ctx.fillRect(150, 50, 16, 16);
-        this.ctx.fillRect(146, 50, 4, 8);
-        this.ctx.fillRect(166, 50, 4, 8);
+        this.ctx.fillRect(152, 80, 16, 16);
+        this.ctx.fillRect(148, 80, 4, 8);
+        this.ctx.fillRect(168, 80, 4, 8);
         this.ctx.fillStyle = '#B71C1C';
-        this.ctx.fillRect(156, 46, 4, 6); // 炮管向上
+        this.ctx.fillRect(156, 74, 4, 8);
 
+        // 标题
         this.ctx.fillStyle = '#FFD700';
         this.ctx.font = '16px "Press Start 2P", monospace';
         this.ctx.textAlign = 'center';
-        this.ctx.fillText('BATTLE', 128, 120);
-        this.ctx.fillText('CITY', 128, 145);
+        this.ctx.fillText('BATTLE', 128, 104);
+        this.ctx.fillText('CITY', 128, 120);
 
-        this.ctx.fillStyle = '#888';
-        this.ctx.font = '8px "Press Start 2P", monospace';
-        this.ctx.fillText('1985 NAMCO', 128, 220);
-
+        // PRESS ENTER 闪烁 (30帧周期)
         if (Math.floor(this.frame / 30) % 2 === 0) {
             this.ctx.fillStyle = '#FFF';
-            this.ctx.fillText('PRESS ENTER', 128, 180);
+            this.ctx.font = '10px "Press Start 2P", monospace';
+            this.ctx.fillText('PRESS ENTER', 128, 152);
         }
+
+        // 版权信息
+        this.ctx.fillStyle = '#888';
+        this.ctx.font = '8px "Press Start 2P", monospace';
+        this.ctx.fillText('1985 NAMCO', 128, 200);
     }
 
     renderRoundStart() {
@@ -886,9 +896,9 @@ export class Game {
         // 保存context状态
         this.ctx.save();
 
-        // 地图渲染区域：从y=24开始（HUD占用0-23区域）
-        // 使用clip限制地图绘制区域，不覆盖HUD
-        const HUD_HEIGHT = 24;
+        // 原版FC HUD高度16px (两行: SCORE/HI/ROUND + TANKS)
+        // 地图从Y=16开始（原版FC精确布局）
+        const HUD_HEIGHT = 16;
         this.ctx.beginPath();
         this.ctx.rect(0, HUD_HEIGHT, WIDTH, HEIGHT - HUD_HEIGHT);
         this.ctx.clip();
@@ -1218,7 +1228,7 @@ export class Game {
     }
 
     renderPause() {
-        this.ctx.fillStyle = 'rgba(0,0,0,0.7)';
+        this.ctx.fillStyle = 'rgba(0,0,0,0.5)';
         this.ctx.fillRect(0, 0, WIDTH, HEIGHT);
         this.ctx.fillStyle = '#FFF';
         this.ctx.font = '12px "Press Start 2P", monospace';

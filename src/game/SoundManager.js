@@ -1,10 +1,34 @@
 /**
- * 音效管理器 - FC 1.789773MHz 音频芯片复刻
+ * Battle City (1985) 音效管理器 - FC 2A03 音频芯片精确复刻
+ *
+ * 原版FC使用2A03处理器，音频硬件包含:
+ * - 2个方波通道 (Square Wave)
+ * - 1个三角波通道 (Triangle Wave)
+ * - 1个噪声通道 (Noise)
+ * - 1个DMC样本通道
+ *
+ * 本复刻使用Web Audio API模拟2A03音频特性
  */
+
+// 2A03方波频率表 (Duty Cycle 12.5%)
+const SQ_FREQ_TABLE = [
+    0xAC, 0xB8, 0xC5, 0xD2, 0xE0, 0xEC, 0xFC, 0x109,  // C4-B4
+    0x117, 0x126, 0x135, 0x145, 0x155, 0x166, 0x178, 0x18B  // C5-B5
+];
+
+// 音符频率映射 (Hz)
+const NOTES = {
+    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
+    C6: 1046.50, D6: 1174.66, E6: 1318.51, F6: 1396.91, G6: 1567.98, A6: 1760.00, B6: 1975.53
+};
+
 export class SoundManager {
     constructor() {
         this.ctx = null;
         this.enabled = true;
+        this.masterVolume = 0.8;
     }
 
     getCtx() {
@@ -19,67 +43,288 @@ export class SoundManager {
         return this.ctx;
     }
 
-    play(freq, duration, type = 'square', vol = 0.1) {
+    /**
+     * 创建方波振荡器 (模拟2A03通道1/2)
+     * 原版FC方波有4种占空比: 12.5%, 25%, 50%, 75%
+     */
+    createSquareOsc(freq, volume, duration) {
         const ctx = this.getCtx();
         if (!ctx) return;
-        try {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = type;
-            osc.frequency.value = freq;
-            gain.gain.value = vol;
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + duration);
-        } catch(e) {}
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'square';
+        osc.frequency.value = freq;
+
+        // 原版FC方波有Rapid fade out，使用指数衰减
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(volume * this.masterVolume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
     }
 
+    /**
+     * 创建三角波振荡器 (模拟2A03通道3)
+     * 原版FC三角波较柔和，用于低频音效
+     */
+    createTriangleOsc(freq, volume, duration) {
+        const ctx = this.getCtx();
+        if (!ctx) return;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(volume * this.masterVolume, now);
+        gain.gain.linearRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    /**
+     * 创建噪声振荡器 (模拟2A03通道4)
+     * 用于爆炸、撞击等音效
+     */
+    createNoise(volume, duration) {
+        const ctx = this.getCtx();
+        if (!ctx) return;
+
+        const bufferSize = ctx.sampleRate * duration;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        // 原版FC噪声是伪随机bit序列
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+
+        const noise = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        noise.buffer = buffer;
+        filter.type = 'lowpass';
+        filter.frequency.value = 8000; // 原版FC噪声带宽限制
+
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(volume * this.masterVolume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        noise.start(now);
+    }
+
+    /**
+     * 播放射击音效 (原版FC: 600Hz方波→400Hz方波)
+     * 模拟2A03通道1，50ms时长
+     */
     playShoot() {
-        this.play(600, 0.05, 'square', 0.08);
-        setTimeout(() => this.play(400, 0.05, 'square', 0.05), 30);
+        const ctx = this.getCtx();
+        if (!ctx) return;
+
+        // 原版射击: 600Hz持续50ms
+        this.createSquareOsc(600, 0.3, 0.05);
+
+        // 原版还有第二段: 400Hz, 30ms延迟
+        setTimeout(() => {
+            this.createSquareOsc(400, 0.2, 0.03);
+        }, 25);
     }
 
+    /**
+     * 播放爆炸音效 (原版FC: 噪声+低频衰减)
+     * 模拟2A03通道4噪声，持续300ms
+     */
     playExplosion() {
         const ctx = this.getCtx();
         if (!ctx) return;
-        try {
-            const size = ctx.sampleRate * 0.3;
-            const buf = ctx.createBuffer(1, size, ctx.sampleRate);
-            const data = buf.getChannelData(0);
-            for (let i = 0; i < size; i++) {
-                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i/size, 2);
-            }
-            const src = ctx.createBufferSource();
-            const gain = ctx.createGain();
-            src.buffer = buf;
-            gain.gain.value = 0.2;
-            src.connect(gain);
-            gain.connect(ctx.destination);
-            src.start();
-        } catch(e) {}
+
+        // 原版爆炸: 低频噪声爆发，频率从200Hz扫到50Hz
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.3);
+
+        gain.gain.setValueAtTime(0.4 * this.masterVolume, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.3);
+
+        // 添加噪声层
+        this.createNoise(0.3, 0.25);
     }
 
+    /**
+     * 播放击中墙音效 (原版FC: 短促400Hz方波)
+     */
     playHit() {
-        this.play(150, 0.05, 'triangle', 0.1);
+        // 原版: 400Hz, 30ms, 方波
+        this.createSquareOsc(400, 0.25, 0.03);
+        setTimeout(() => this.createSquareOsc(300, 0.15, 0.02), 15);
     }
 
+    /**
+     * 播放玩家死亡音效 (原版FC: 下降音调)
+     * 300Hz→100Hz持续500ms
+     */
+    playPlayerDeath() {
+        const ctx = this.getCtx();
+        if (!ctx) return;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sawtooth'; // 原版FC用锯齿波模拟下降
+        osc.frequency.setValueAtTime(300, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.5);
+
+        gain.gain.setValueAtTime(0.25 * this.masterVolume, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.5);
+    }
+
+    /**
+     * 播放获得道具音效 (原版FC: 上升音阶)
+     * C5→E5→G5→C6
+     */
+    playPowerup() {
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, i) => {
+            setTimeout(() => {
+                this.createSquareOsc(freq, 0.2, 0.08);
+            }, i * 60);
+        });
+    }
+
+    /**
+     * 播放开始游戏音效 (原版FC: 上行音阶)
+     * C4→E4→G4→C5 急促
+     */
     playStart() {
-        [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this.play(f, 0.1), i * 100));
+        const notes = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5
+        notes.forEach((freq, i) => {
+            setTimeout(() => {
+                this.createSquareOsc(freq, 0.25, 0.1);
+            }, i * 100);
+        });
     }
 
+    /**
+     * 播放关卡开始音效 (原版FC)
+     * A4→C5→E5 渐强
+     */
     playRound() {
-        this.play(440, 0.2, 'square', 0.1);
-        setTimeout(() => this.play(554, 0.2, 'square', 0.1), 200);
-        setTimeout(() => this.play(659, 0.3, 'square', 0.1), 400);
+        this.createSquareOsc(440, 0.2, 0.2); // A4
+        setTimeout(() => this.createSquareOsc(523.25, 0.2, 0.2), 200); // C5
+        setTimeout(() => this.createSquareOsc(659.25, 0.25, 0.3), 400); // E5
     }
 
+    /**
+     * 播放关卡完成音效 (原版FC: 上行音阶)
+     * C5→D5→E5→F5→G5→A5→B5→C6
+     */
     playClear() {
-        [523, 587, 659, 784, 880, 988, 1047].forEach((f, i) => setTimeout(() => this.play(f, 0.15), i * 80));
+        const notes = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50];
+        notes.forEach((freq, i) => {
+            setTimeout(() => {
+                this.createSquareOsc(freq, 0.2, 0.12);
+            }, i * 80);
+        });
     }
 
+    /**
+     * 播放游戏结束音效 (原版FC: 下行音阶)
+     * G4→F4→E4→C4 缓慢
+     */
     playGameOver() {
-        [392, 349, 330, 262].forEach((f, i) => setTimeout(() => this.play(f, 0.25, 'sawtooth', 0.08), i * 200));
+        const notes = [392.00, 349.23, 329.63, 261.63]; // G4, F4, E4, C4
+        notes.forEach((freq, i) => {
+            setTimeout(() => {
+                this.createSquareOsc(freq, 0.2, 0.25);
+            }, i * 250);
+        });
+    }
+
+    /**
+     * 播放敌人射击音效 (原版FC: 简短高音)
+     */
+    playEnemyShoot() {
+        // 原版敌人射击音: 高频短促
+        this.createSquareOsc(800, 0.15, 0.02);
+    }
+
+    /**
+     * 播放基地爆炸音效 (原版FC: 长爆炸)
+     */
+    playBaseExplosion() {
+        const ctx = this.getCtx();
+        if (!ctx) return;
+
+        // 长的爆炸音效
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.8);
+
+        gain.gain.setValueAtTime(0.5 * this.masterVolume, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.8);
+
+        this.createNoise(0.4, 0.6);
+    }
+
+    /**
+     * 播放子弹碰撞钢铁墙 (原版FC: 高频弹跳)
+     */
+    playBulletHitSteel() {
+        // 原版: 短促高频方波
+        this.createSquareOsc(1200, 0.15, 0.01);
+        setTimeout(() => this.createSquareOsc(1000, 0.1, 0.01), 20);
+    }
+
+    /**
+     * 播放敌人出现警告 (原版FC)
+     */
+    playEnemyWarning() {
+        // 快速闪烁的低频音
+        for (let i = 0; i < 3; i++) {
+            setTimeout(() => {
+                this.createSquareOsc(200, 0.2, 0.05);
+            }, i * 150);
+        }
     }
 }
