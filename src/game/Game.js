@@ -49,8 +49,8 @@ const SPAWN_POINTS = [
 // ========== 基地位置 (6,12) ==========
 const BASE_X = 6, BASE_Y = 12;
 
-// ========== 玩家出生点 (1,11) - 底部区域，靠近基地（原版FC） ==========
-const PLAYER_SPAWN_X = 1, PLAYER_SPAWN_Y = 11;
+// ========== 玩家出生点 (1,12) - 底部中央（原版FC精确位置） ==========
+const PLAYER_SPAWN_X = 1, PLAYER_SPAWN_Y = 12;
 
 // ========== 原版关卡地图 ==========
 // 原版第1关布局：基地在(6,12)，顶部敌人出生点，砖墙迷宫掩护
@@ -439,11 +439,7 @@ export class Game {
             }
 
             if (tile === T_STEEL) {
-                if (b.pierce > 0) {
-                    // 穿甲弹可以摧毁钢铁
-                    this.map[ty][tx] = T_EMPTY;
-                    b.pierce--;
-                }
+                // 原版FC: 无穿甲弹，钢铁墙不可摧毁
                 this.addExplosion(b.x, b.y);
                 this.playerBullets.splice(i, 1);
                 this.sound.playHit();
