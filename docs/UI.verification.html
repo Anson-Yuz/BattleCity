@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battle City (1985) UI验收文档</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #1a1a2e;
+            color: #eee;
+            font-family: 'Press Start 2P', monospace;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #FFD700;
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 0 #000;
+        }
+        h2 {
+            color: #4CAF50;
+            font-size: 14px;
+            margin: 20px 0 10px;
+            border-left: 4px solid #4CAF50;
+            padding-left: 10px;
+        }
+        h3 {
+            color: #00BFFF;
+            font-size: 10px;
+            margin: 15px 0 8px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .section {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #0f3460;
+        }
+        .game-canvas {
+            background: #000;
+            margin: 10px auto;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        .canvas-title { text-align: center; font-size: 8px; color: #888; margin-top: 5px; }
+        .canvas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .checklist {
+            background: #0f3460;
+            border-radius: 6px;
+            padding: 15px;
+        }
+        .check-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #16213e;
+            font-size: 8px;
+        }
+        .check-item:last-child { border-bottom: none; }
+        .check-box {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #FFD700;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .check-box:hover { background: #FFD70033; }
+        .check-box.checked { background: #4CAF50; border-color: #4CAF50; }
+        .check-box.failed { background: #F44336; border-color: #F44336; }
+        .check-box::after {
+            content: '✓';
+            color: #fff;
+            font-size: 10px;
+            display: none;
+        }
+        .check-box.checked::after { display: block; }
+        .check-box.failed::after { display: block; }
+        .check-label { flex: 1; }
+        .check-value {
+            color: #FFD700;
+            font-size: 8px;
+            margin-left: 10px;
+            min-width: 80px;
+            text-align: right;
+        }
+        .preview-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .preview-item {
+            flex: 1;
+            min-width: 280px;
+        }
+        .color-swatch {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 1px solid #fff;
+            vertical-align: middle;
+            margin-right: 5px;
+        }
+        .progress-bar {
+            background: #0f3460;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            color: #fff;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #0f3460;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            color: #FFD700;
+            margin: 5px 0;
+        }
+        .stat-label { font-size: 8px; color: #888; }
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 8px;
+            margin-left: 5px;
+        }
+        .status-pass { background: #4CAF50; }
+        .status-fail { background: #F44336; }
+        .status-pending { background: #FF9800; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 8px;
+            margin: 15px 0;
+        }
+        th {
+            background: #0f3460;
+            color: #FFD700;
+            padding: 10px;
+            text-align: left;
+        }
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #16213e;
+        }
+        tr:hover { background: #16213e; }
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin: 10px 0;
+            font-size: 8px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>BATTLE CITY (1985) - UI验收文档</h1>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">总检查项</div>
+                <div class="stat-value" id="total">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">已验收</div>
+                <div class="stat-value" id="checked">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">通过</div>
+                <div class="stat-value" id="passed">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">失败</div>
+                <div class="stat-value" id="failed">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">完成度</div>
+                <div class="stat-value" id="progress">0%</div>
+            </div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressBar" style="width: 0%">0%</div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item"><div class="check-box checked"></div> 通过</div>
+            <div class="legend-item"><div class="check-box failed"></div> 失败</div>
+            <div class="legend-item"><div class="check-box"></div> 待验收</div>
+        </div>
+
+        <!-- 标题画面 -->
+        <div class="section">
+            <h2>1. 标题画面 (Title Screen)</h2>
+            <div class="canvas-grid">
+                <div class="preview-item">
+                    <canvas id="titleCanvas" class="game-canvas" width="256" height="240"></canvas>
+                    <div class="canvas-title">原版风格预览 (256×240)</div>
+                </div>
+                <div class="checklist">
+                    <h3>检查项</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="title" data-id="1" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">玩家坦克(绿色) Y=50, 16×16</span>
+                        <span class="check-value">#4CAF50</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="title" data-id="2" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">敌方坦克(红色) X=150, Y=50</span>
+                        <span class="check-value">#F44336</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="title" data-id="3" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">炮管向上 4×6px</span>
+                        <span class="check-value">#2E7D32</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="title" data-id="4" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">BATTLE/CITY 标题 金色</span>
+                        <span class="check-value">#FFD700 16px</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="title" data-id="5" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">PRESS ENTER 闪烁(30帧)</span>
+                        <span class="check-value">#FFF</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="title" data-id="6" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">1985 NAMCO 版权信息</span>
+                        <span class="check-value">#888 8px</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HUD界面 -->
+        <div class="section">
+            <h2>2. HUD界面 (Heads-Up Display)</h2>
+            <div class="canvas-grid">
+                <div class="preview-item">
+                    <canvas id="hudCanvas" class="game-canvas" width="256" height="240"></canvas>
+                    <div class="canvas-title">HUD布局预览</div>
+                </div>
+                <div class="checklist">
+                    <h3>检查项</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="hud" data-id="1" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">SCORE 左对齐 X=8, Y=8</span>
+                        <span class="check-value">#FFF 8px</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="hud" data-id="2" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">HI 居中 X=128</span>
+                        <span class="check-value">#FFF</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="hud" data-id="3" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">ROUND 右对齐 X=248</span>
+                        <span class="check-value">#FFF</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="hud" data-id="4" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">数值 Y=20 (hudY+12)</span>
+                        <span class="check-value">8px</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="hud" data-id="5" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">TANKS 文字 Y=32</span>
+                        <span class="check-value">#FFF</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="hud" data-id="6" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">生命坦克图标 8×8, 间隔12px</span>
+                        <span class="check-value">#4CAF50</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 游戏状态画面 -->
+        <div class="section">
+            <h2>3. 游戏状态画面</h2>
+            <div class="canvas-grid">
+                <div class="preview-item">
+                    <canvas id="stateCanvas" class="game-canvas" width="256" height="240"></canvas>
+                    <div class="canvas-title">状态画面预览</div>
+                </div>
+                <div class="checklist">
+                    <h3>关卡开始 (Round Start)</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="round" data-id="1" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">黑色遮罩透明度</span>
+                        <span class="check-value">rgba(0,0,0,0.8)</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="round" data-id="2" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">ROUND文字 金色 14px</span>
+                        <span class="check-value">#FFD700</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="round" data-id="3" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">GET READY 白色 10px</span>
+                        <span class="check-value">#FFF</span>
+                    </div>
+                    <h3>暂停 (Paused)</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="pause" data-id="1" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">遮罩透明度</span>
+                        <span class="check-value">rgba(0,0,0,0.7)</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="pause" data-id="2" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">PAUSED 白色 12px 居中</span>
+                        <span class="check-value">#FFF</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 结果画面 -->
+        <div class="section">
+            <h2>4. 结果画面 (Game Over / Stage Clear)</h2>
+            <div class="canvas-grid">
+                <div class="preview-item">
+                    <canvas id="resultCanvas1" class="game-canvas" width="256" height="240"></canvas>
+                    <div class="canvas-title">游戏结束</div>
+                </div>
+                <div class="preview-item">
+                    <canvas id="resultCanvas2" class="game-canvas" width="256" height="240"></canvas>
+                    <div class="canvas-title">关卡完成</div>
+                </div>
+            </div>
+            <div class="checklist" style="margin-top: 15px;">
+                <h3>检查项</h3>
+                <div class="check-item">
+                    <div class="check-box" data-section="result" data-id="1" onclick="toggleCheck(this)"></div>
+                    <span class="check-label">Game Over 红色 14px</span>
+                    <span class="check-value">#F44336</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-box" data-section="result" data-id="2" onclick="toggleCheck(this)"></div>
+                    <span class="check-label">Stage Clear 绿色 12px</span>
+                    <span class="check-value">#4CAF50</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-box" data-section="result" data-id="3" onclick="toggleCheck(this)"></div>
+                    <span class="check-label">遮罩透明度</span>
+                    <span class="check-value">rgba(0,0,0,0.85)</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-box" data-section="result" data-id="4" onclick="toggleCheck(this)"></div>
+                    <span class="check-label">SCORE 显示 白色 10px</span>
+                    <span class="check-value">#FFF</span>
+                </div>
+                <div class="check-item">
+                    <div class="check-box" data-section="result" data-id="5" onclick="toggleCheck(this)"></div>
+                    <span class="check-label">PRESS ENTER 闪烁</span>
+                    <span class="check-value">30帧周期</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 坦克与子弹 -->
+        <div class="section">
+            <h2>5. 坦克与子弹颜色</h2>
+            <div class="canvas-grid">
+                <div class="preview-item">
+                    <canvas id="tankCanvas" class="game-canvas" width="256" height="240"></canvas>
+                    <div class="canvas-title">坦克颜色预览</div>
+                </div>
+                <div class="checklist">
+                    <h3>玩家坦克</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tank" data-id="1" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">玩家颜色</span>
+                        <span class="check-value">#4CAF50</span>
+                    </div>
+                    <h3>敌人坦克</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tank" data-id="2" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">Light (灰)</span>
+                        <span class="check-value">#808080</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tank" data-id="3" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">Speed (蓝)</span>
+                        <span class="check-value">#00BFFF</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tank" data-id="4" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">Medium (绿)</span>
+                        <span class="check-value">#32CD32</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tank" data-id="5" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">Heavy (深蓝)</span>
+                        <span class="check-value">#4169E1</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tank" data-id="6" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">Red (红)</span>
+                        <span class="check-value">#FF0000</span>
+                    </div>
+                    <h3>子弹</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tank" data-id="7" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">玩家子弹</span>
+                        <span class="check-value">#FFEB3B</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tank" data-id="8" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">敌方子弹</span>
+                        <span class="check-value">#FFF</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 爆炸动画 -->
+        <div class="section">
+            <h2>6. 爆炸动画 (Explosion)</h2>
+            <div class="canvas-grid">
+                <div class="preview-item">
+                    <canvas id="explosionCanvas" class="game-canvas" width="256" height="240"></canvas>
+                    <div class="canvas-title">爆炸动画预览 (循环播放)</div>
+                </div>
+                <div class="checklist">
+                    <h3>动画阶段</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="explosion" data-id="1" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">阶段1 (0-3帧) 白色 4×4px</span>
+                        <span class="check-value">#FFF</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="explosion" data-id="2" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">阶段2 (4-7帧) 橙色 6→14px</span>
+                        <span class="check-value">#FFA500</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="explosion" data-id="3" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">阶段3 (8-11帧) 红色 14→6px</span>
+                        <span class="check-value">#FF4500</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="explosion" data-id="4" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">阶段4 (12-15帧) 淡出消失</span>
+                        <span class="check-value">alpha→0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 地图元素 -->
+        <div class="section">
+            <h2>7. 地图元素 (Map Tiles)</h2>
+            <div class="canvas-grid">
+                <div class="preview-item">
+                    <canvas id="tilesCanvas" class="game-canvas" width="256" height="240"></canvas>
+                    <div class="canvas-title">地形瓦片预览</div>
+                </div>
+                <div class="checklist">
+                    <h3>地形颜色</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tiles" data-id="1" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">砖墙</span>
+                        <span class="check-value">#8B4513</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tiles" data-id="2" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">钢铁墙</span>
+                        <span class="check-value">#C0C0C0</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tiles" data-id="3" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">水域 (动画)</span>
+                        <span class="check-value">#1E90FF</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tiles" data-id="4" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">森林</span>
+                        <span class="check-value">#228B22</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tiles" data-id="5" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">冰面</span>
+                        <span class="check-value">#E0FFFF</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="tiles" data-id="6" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">基地</span>
+                        <span class="check-value">#8B4513+白旗</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 道具 -->
+        <div class="section">
+            <h2>8. 道具图标 (Powerups)</h2>
+            <div class="canvas-grid">
+                <div class="preview-item">
+                    <canvas id="powerupCanvas" class="game-canvas" width="256" height="240"></canvas>
+                    <div class="canvas-title">道具预览 (闪烁中)</div>
+                </div>
+                <div class="checklist">
+                    <h3>道具类型</h3>
+                    <div class="check-item">
+                        <div class="check-box" data-section="powerup" data-id="1" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">星星 (火力+1)</span>
+                        <span class="check-value">#FFD700</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="powerup" data-id="2" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">炸弹 (清屏)</span>
+                        <span class="check-value">#333</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="powerup" data-id="3" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">时钟 (敌人冻结)</span>
+                        <span class="check-value">#00BFFF</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="powerup" data-id="4" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">头盔 (无敌)</span>
+                        <span class="check-value">#808080</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="powerup" data-id="5" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">铁锹 (基地钢铁)</span>
+                        <span class="check-value">#8B4513</span>
+                    </div>
+                    <div class="check-item">
+                        <div class="check-box" data-section="powerup" data-id="6" onclick="toggleCheck(this)"></div>
+                        <span class="check-label">坦克 (+1生命)</span>
+                        <span class="check-value">#4CAF50</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 字体规范 -->
+        <div class="section">
+            <h2>9. 字体规范 (Typography)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>用途</th>
+                        <th>字号</th>
+                        <th>颜色</th>
+                        <th>对齐</th>
+                        <th>验收</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>BATTLE/CITY</td>
+                        <td>16px</td>
+                        <td><span class="color-swatch" style="background:#FFD700"></span>#FFD700</td>
+                        <td>居中</td>
+                        <td><div class="check-box" data-section="font" data-id="1" onclick="toggleCheck(this)"></div></td>
+                    </tr>
+                    <tr>
+                        <td>GAME OVER</td>
+                        <td>14px</td>
+                        <td><span class="color-swatch" style="background:#F44336"></span>#F44336</td>
+                        <td>居中</td>
+                        <td><div class="check-box" data-section="font" data-id="2" onclick="toggleCheck(this)"></div></td>
+                    </tr>
+                    <tr>
+                        <td>ROUND X</td>
+                        <td>14px</td>
+                        <td><span class="color-swatch" style="background:#FFD700"></span>#FFD700</td>
+                        <td>居中</td>
+                        <td><div class="check-box" data-section="font" data-id="3" onclick="toggleCheck(this)"></div></td>
+                    </tr>
+                    <tr>
+                        <td>STAGE CLEAR</td>
+                        <td>12px</td>
+                        <td><span class="color-swatch" style="background:#4CAF50"></span>#4CAF50</td>
+                        <td>居中</td>
+                        <td><div class="check-box" data-section="font" data-id="4" onclick="toggleCheck(this)"></div></td>
+                    </tr>
+                    <tr>
+                        <td>PAUSED</td>
+                        <td>12px</td>
+                        <td><span class="color-swatch" style="background:#FFF"></span>#FFF</td>
+                        <td>居中</td>
+                        <td><div class="check-box" data-section="font" data-id="5" onclick="toggleCheck(this)"></div></td>
+                    </tr>
+                    <tr>
+                        <td>SCORE/HI/ROUND</td>
+                        <td>8px</td>
+                        <td><span class="color-swatch" style="background:#FFF"></span>#FFF</td>
+                        <td>左/中/右</td>
+                        <td><div class="check-box" data-section="font" data-id="6" onclick="toggleCheck(this)"></div></td>
+                    </tr>
+                    <tr>
+                        <td>1985 NAMCO</td>
+                        <td>8px</td>
+                        <td><span class="color-swatch" style="background:#888"></span>#888</td>
+                        <td>居中</td>
+                        <td><div class="check-box" data-section="font" data-id="7" onclick="toggleCheck(this)"></div></td>
+                    </tr>
+                    <tr>
+                        <td>GET READY</td>
+                        <td>10px</td>
+                        <td><span class="color-swatch" style="background:#FFF"></span>#FFF</td>
+                        <td>居中</td>
+                        <td><div class="check-box" data-section="font" data-id="8" onclick="toggleCheck(this)"></div></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>10. 导出验收报告</h2>
+            <button onclick="exportReport()" style="
+                background: #4CAF50;
+                color: #fff;
+                border: none;
+                padding: 15px 30px;
+                font-family: 'Press Start 2P', monospace;
+                font-size: 10px;
+                cursor: pointer;
+                border-radius: 6px;
+                margin: 10px;
+            ">导出JSON报告</button>
+            <button onclick="exportCSV()" style="
+                background: #00BFFF;
+                color: #fff;
+                border: none;
+                padding: 15px 30px;
+                font-family: 'Press Start 2P', monospace;
+                font-size: 10px;
+                cursor: pointer;
+                border-radius: 6px;
+                margin: 10px;
+            ">导出CSV报告</button>
+            <button onclick="resetAll()" style="
+                background: #F44336;
+                color: #fff;
+                border: none;
+                padding: 15px 30px;
+                font-family: 'Press Start 2P', monospace;
+                font-size: 10px;
+                cursor: pointer;
+                border-radius: 6px;
+                margin: 10px;
+            ">重置所有</button>
+        </div>
+    </div>
+
+    <script>
+        // 统计数据
+        let stats = { total: 0, checked: 0, passed: 0, failed: 0 };
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            countTotal();
+            drawTitleScreen();
+            drawHUD();
+            drawStates();
+            drawTanks();
+            drawExplosion();
+            drawTiles();
+            drawPowerups();
+            animateExplosion();
+        });
+
+        function countTotal() {
+            const boxes = document.querySelectorAll('.check-box');
+            stats.total = boxes.length;
+            document.getElementById('total').textContent = stats.total;
+            updateStats();
+        }
+
+        function toggleCheck(el) {
+            if (el.classList.contains('checked')) {
+                el.classList.remove('checked');
+                stats.checked--;
+                stats.passed--;
+            } else if (el.classList.contains('failed')) {
+                el.classList.remove('failed');
+                stats.checked--;
+                stats.failed--;
+            } else {
+                // 简单点击默认通过
+                el.classList.add('checked');
+                stats.checked++;
+                stats.passed++;
+            }
+            updateStats();
+            saveState();
+        }
+
+        function updateStats() {
+            document.getElementById('checked').textContent = stats.checked;
+            document.getElementById('passed').textContent = stats.passed;
+            document.getElementById('failed').textContent = stats.failed;
+            const pct = stats.total > 0 ? Math.round((stats.checked / stats.total) * 100) : 0;
+            document.getElementById('progress').textContent = pct + '%';
+            document.getElementById('progressBar').style.width = pct + '%';
+            document.getElementById('progressBar').textContent = pct + '%';
+        }
+
+        // 绘制标题画面
+        function drawTitleScreen() {
+            const canvas = document.getElementById('titleCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, 256, 240);
+
+            // 玩家坦克(绿色)
+            ctx.fillStyle = '#4CAF50';
+            ctx.fillRect(90, 50, 16, 16);
+            ctx.fillRect(86, 50, 4, 8);
+            ctx.fillRect(106, 50, 4, 8);
+            ctx.fillStyle = '#2E7D32';
+            ctx.fillRect(96, 46, 4, 6);
+
+            // 敌方坦克(红色)
+            ctx.fillStyle = '#F44336';
+            ctx.fillRect(150, 50, 16, 16);
+            ctx.fillRect(146, 50, 4, 8);
+            ctx.fillRect(166, 50, 4, 8);
+            ctx.fillStyle = '#B71C1C';
+            ctx.fillRect(156, 46, 4, 6);
+
+            // 标题
+            ctx.fillStyle = '#FFD700';
+            ctx.font = '16px "Press Start 2P"';
+            ctx.textAlign = 'center';
+            ctx.fillText('BATTLE', 128, 120);
+            ctx.fillText('CITY', 128, 145);
+
+            // PRESS ENTER (闪烁)
+            if (Math.floor(Date.now() / 500) % 2 === 0) {
+                ctx.fillStyle = '#FFF';
+                ctx.font = '10px "Press Start 2P"';
+                ctx.fillText('PRESS ENTER', 128, 180);
+            }
+
+            // 版权
+            ctx.fillStyle = '#888';
+            ctx.font = '8px "Press Start 2P"';
+            ctx.fillText('1985 NAMCO', 128, 220);
+        }
+
+        // 绘制HUD
+        function drawHUD() {
+            const canvas = document.getElementById('hudCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, 256, 240);
+
+            const hudY = 8;
+            ctx.fillStyle = '#FFF';
+            ctx.font = '8px "Press Start 2P"';
+            ctx.textAlign = 'left';
+            ctx.fillText('SCORE', 8, hudY);
+            ctx.fillText('0', 8, hudY + 12);
+
+            ctx.textAlign = 'center';
+            ctx.fillText('HI', 128, hudY);
+            ctx.fillText('2000', 128, hudY + 12);
+
+            ctx.textAlign = 'right';
+            ctx.fillText('ROUND', 248, hudY);
+            ctx.fillText('1', 248, hudY + 12);
+
+            // TANKS 和生命
+            ctx.textAlign = 'left';
+            ctx.fillText('TANKS', 8, hudY + 24);
+
+            // 生命坦克图标
+            ctx.fillStyle = '#4CAF50';
+            for (let i = 0; i < 3; i++) {
+                ctx.fillRect(56 + i * 12, hudY + 16, 8, 8);
+            }
+
+            // 游戏画面区域 (示意)
+            ctx.fillStyle = '#333';
+            ctx.fillRect(0, 40, 256, 200);
+
+            // 画一些砖墙示意
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(32, 80, 16, 16);
+            ctx.fillRect(48, 80, 16, 16);
+            ctx.fillRect(64, 80, 16, 16);
+
+            // 基地
+            ctx.fillStyle = '#FFD700';
+            ctx.fillRect(96, 192, 16, 16);
+
+            // 玩家坦克
+            ctx.fillStyle = '#4CAF50';
+            ctx.fillRect(100, 180, 16, 16);
+        }
+
+        // 绘制游戏状态
+        function drawStates() {
+            // Game Over
+            const go = document.getElementById('resultCanvas1');
+            const gctx = go.getContext('2d');
+            gctx.fillStyle = '#000';
+            gctx.fillRect(0, 0, 256, 240);
+            gctx.fillStyle = 'rgba(0,0,0,0.85)';
+            gctx.fillRect(0, 0, 256, 240);
+            gctx.fillStyle = '#F44336';
+            gctx.font = '14px "Press Start 2P"';
+            gctx.textAlign = 'center';
+            gctx.fillText('GAME OVER', 128, 100);
+            gctx.fillStyle = '#FFF';
+            gctx.font = '10px "Press Start 2P"';
+            gctx.fillText('SCORE 5000', 128, 140);
+            gctx.fillText('PRESS ENTER', 128, 180);
+
+            // Stage Clear
+            const sc = document.getElementById('resultCanvas2');
+            const sctx = sc.getContext('2d');
+            sctx.fillStyle = '#000';
+            sctx.fillRect(0, 0, 256, 240);
+            sctx.fillStyle = 'rgba(0,0,0,0.85)';
+            sctx.fillRect(0, 0, 256, 240);
+            sctx.fillStyle = '#4CAF50';
+            sctx.font = '12px "Press Start 2P"';
+            sctx.textAlign = 'center';
+            sctx.fillText('STAGE CLEAR', 128, 100);
+            sctx.fillStyle = '#FFF';
+            sctx.font = '10px "Press Start 2P"';
+            sctx.fillText('SCORE 5000', 128, 140);
+            sctx.fillText('PRESS ENTER', 128, 180);
+        }
+
+        // 绘制坦克
+        function drawTanks() {
+            const canvas = document.getElementById('tankCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, 256, 240);
+
+            const tanks = [
+                { color: '#4CAF50', label: 'Player' },
+                { color: '#808080', label: 'Light' },
+                { color: '#00BFFF', label: 'Speed' },
+                { color: '#32CD32', label: 'Medium' },
+                { color: '#4169E1', label: 'Heavy' },
+                { color: '#FF0000', label: 'Red' }
+            ];
+
+            tanks.forEach((tank, i) => {
+                const x = 20 + (i % 4) * 60;
+                const y = 30 + Math.floor(i / 4) * 50;
+                ctx.fillStyle = tank.color;
+                ctx.fillRect(x, y, 16, 16);
+                ctx.fillRect(x - 4, y, 4, 8);
+                ctx.fillRect(x + 16, y, 4, 8);
+                ctx.fillStyle = '#333';
+                ctx.fillRect(x + 6, y - 4, 4, 6);
+                ctx.fillStyle = '#FFF';
+                ctx.font = '6px "Press Start 2P"';
+                ctx.textAlign = 'center';
+                ctx.fillText(tank.label, x + 8, y + 30);
+            });
+
+            // 子弹
+            ctx.fillStyle = '#FFEB3B';
+            ctx.fillRect(40, 150, 4, 4);
+            ctx.fillStyle = '#FFF';
+            ctx.fillRect(100, 150, 4, 4);
+            ctx.fillStyle = '#FFF';
+            ctx.font = '8px "Press Start 2P"';
+            ctx.textAlign = 'center';
+            ctx.fillText('Player Bullet', 45, 165);
+            ctx.fillText('Enemy Bullet', 105, 165);
+        }
+
+        // 绘制爆炸
+        let explosionFrame = 0;
+        function drawExplosion() {
+            const canvas = document.getElementById('explosionCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, 256, 240);
+
+            const t = explosionFrame;
+            let x = 128, y = 120, size, color;
+
+            if (t < 4) {
+                size = 4; color = '#FFF';
+            } else if (t < 8) {
+                size = 6 + (t - 4) * 2; color = '#FFA500';
+            } else if (t < 12) {
+                size = 14 - (t - 8); color = '#FF4500';
+            } else {
+                const alpha = Math.max(0, 1 - (t - 12) / 4);
+                color = `rgba(255,100,0,${alpha})`;
+                size = 10 - (t - 12) * 2;
+            }
+
+            if (size > 0) {
+                ctx.fillStyle = color;
+                ctx.fillRect(x - size/2, y - size/2, size, size);
+            }
+
+            ctx.fillStyle = '#888';
+            ctx.font = '8px "Press Start 2P"';
+            ctx.textAlign = 'center';
+            ctx.fillText(`Frame: ${t}/15`, 128, 180);
+            ctx.fillText(`Phase: ${Math.floor(t/4) + 1}/4`, 128, 200);
+        }
+
+        function animateExplosion() {
+            setInterval(() => {
+                explosionFrame = (explosionFrame + 1) % 16;
+                drawExplosion();
+            }, 100);
+        }
+
+        // 绘制瓦片
+        function drawTiles() {
+            const canvas = document.getElementById('tilesCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, 256, 240);
+
+            const tiles = [
+                { color: '#8B4513', label: 'Brick' },
+                { color: '#C0C0C0', label: 'Steel' },
+                { color: '#1E90FF', label: 'Water' },
+                { color: '#228B22', label: 'Forest' },
+                { color: '#E0FFFF', label: 'Ice' },
+                { color: '#8B4513', label: 'Base' }
+            ];
+
+            tiles.forEach((tile, i) => {
+                const x = 20 + (i % 4) * 60;
+                const y = 30 + Math.floor(i / 4) * 50;
+                ctx.fillStyle = tile.color;
+                ctx.fillRect(x, y, 16, 16);
+
+                // 特殊效果
+                if (tile.label === 'Steel') {
+                    ctx.fillStyle = '#E0E0E0';
+                    ctx.fillRect(x + 2, y + 2, 5, 5);
+                    ctx.fillRect(x + 9, y + 9, 5, 5);
+                } else if (tile.label === 'Water') {
+                    ctx.fillStyle = '#4169E1';
+                    ctx.fillRect(x + 3, y + 5, 8, 2);
+                    ctx.fillRect(x + 6, y + 10, 8, 2);
+                } else if (tile.label === 'Forest') {
+                    ctx.fillStyle = '#32CD32';
+                    ctx.fillRect(x + 3, y + 8, 2, 8);
+                    ctx.fillRect(x + 7, y + 6, 2, 10);
+                    ctx.fillRect(x + 11, y + 8, 2, 8);
+                } else if (tile.label === 'Base') {
+                    ctx.fillStyle = '#FFF';
+                    ctx.fillRect(x + 2, y + 2, 12, 12);
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(x + 3, y + 3, 10, 10);
+                    ctx.fillStyle = '#FFD700';
+                    ctx.fillRect(x + 7, y - 2, 2, 6);
+                    ctx.fillStyle = '#FF0000';
+                    ctx.fillRect(x + 9, y - 2, 5, 4);
+                }
+
+                ctx.fillStyle = '#888';
+                ctx.font = '6px "Press Start 2P"';
+                ctx.textAlign = 'center';
+                ctx.fillText(tile.label, x + 8, y + 28);
+            });
+        }
+
+        // 绘制道具
+        let powerupFrame = 0;
+        function drawPowerups() {
+            const canvas = document.getElementById('powerupCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, 256, 240);
+
+            const powerups = [
+                { color: '#FFD700', label: 'Star' },
+                { color: '#333', label: 'Bomb' },
+                { color: '#00BFFF', label: 'Clock' },
+                { color: '#808080', label: 'Helmet' },
+                { color: '#8B4513', label: 'Shovel' },
+                { color: '#4CAF50', label: 'Tank' }
+            ];
+
+            const showBlink = Math.floor(powerupFrame / 10) % 2 === 0;
+
+            powerups.forEach((p, i) => {
+                const x = 20 + (i % 4) * 60;
+                const y = 30 + Math.floor(i / 4) * 50;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(x, y, 16, 16);
+                if (showBlink) {
+                    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                    ctx.fillRect(x, y, 16, 16);
+                }
+                ctx.fillStyle = '#888';
+                ctx.font = '6px "Press Start 2P"';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.label, x + 8, y + 28);
+            });
+
+            ctx.fillStyle = '#888';
+            ctx.font = '8px "Press Start 2P"';
+            ctx.textAlign = 'center';
+            ctx.fillText('Blinking: ' + (showBlink ? 'ON' : 'OFF'), 128, 180);
+        }
+
+        setInterval(() => {
+            powerupFrame++;
+            drawPowerups();
+            drawTitleScreen(); // 刷新闪烁
+        }, 100);
+
+        // 保存状态
+        function saveState() {
+            const state = [];
+            document.querySelectorAll('.check-box').forEach(box => {
+                if (box.classList.contains('checked') || box.classList.contains('failed')) {
+                    state.push({
+                        section: box.dataset.section,
+                        id: box.dataset.id,
+                        status: box.classList.contains('failed') ? 'failed' : 'passed'
+                    });
+                }
+            });
+            localStorage.setItem('bc_ui_verification', JSON.stringify(state));
+        }
+
+        // 加载状态
+        function loadState() {
+            const saved = localStorage.getItem('bc_ui_verification');
+            if (saved) {
+                const state = JSON.parse(saved);
+                state.forEach(s => {
+                    const box = document.querySelector(`[data-section="${s.section}"][data-id="${s.id}"]`);
+                    if (box) {
+                        box.classList.add(s.status);
+                        stats.checked++;
+                        if (s.status === 'passed') stats.passed++;
+                        else stats.failed++;
+                    }
+                });
+                updateStats();
+            }
+        }
+        loadState();
+
+        // 导出报告
+        function exportReport() {
+            const report = {
+                timestamp: new Date().toISOString(),
+                total: stats.total,
+                checked: stats.checked,
+                passed: stats.passed,
+                failed: stats.failed,
+                completion: Math.round((stats.checked / stats.total) * 100) + '%',
+                checks: []
+            };
+
+            document.querySelectorAll('.check-box').forEach(box => {
+                let status = 'pending';
+                if (box.classList.contains('checked')) status = 'passed';
+                if (box.classList.contains('failed')) status = 'failed';
+                report.checks.push({
+                    section: box.dataset.section,
+                    id: box.dataset.id,
+                    status: status
+                });
+            });
+
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ui_verification_report_${Date.now()}.json`;
+            a.click();
+        }
+
+        function exportCSV() {
+            let csv = 'Section,ID,Status\n';
+            document.querySelectorAll('.check-box').forEach(box => {
+                let status = 'pending';
+                if (box.classList.contains('checked')) status = 'passed';
+                if (box.classList.contains('failed')) status = 'failed';
+                csv += `${box.dataset.section},${box.dataset.id},${status}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ui_verification_report_${Date.now()}.csv`;
+            a.click();
+        }
+
+        function resetAll() {
+            if (confirm('确定重置所有验收状态?')) {
+                localStorage.removeItem('bc_ui_verification');
+                document.querySelectorAll('.check-box').forEach(box => {
+                    box.classList.remove('checked', 'failed');
+                });
+                stats = { total: stats.total, checked: 0, passed: 0, failed: 0 };
+                updateStats();
+            }
+        }
+    </script>
+</body>
+</html>
