@@ -15,6 +15,9 @@
 - 玩家出生Y坐标: 11→12 (匹配原版FC)
 - Speed敌人速度: 3.0→2.5 px/frame (匹配原版FC)
 - 移除不存在的穿甲弹功能 (原版FC无此功能)
+- collidesMap(): 森林/冰面坦克可通行 (原版正确行为)
+- updateEnemyBullets(): 子弹可穿透森林/冰面/水
+- 水面动画: 15帧切换water1/water2
 
 ### 移除
 - 删除孤岛文件: Tank.js, EnemyTank.js, Bullet.js, Level.js

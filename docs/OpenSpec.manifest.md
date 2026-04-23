@@ -14,7 +14,7 @@ docs/
 └── CONTRIBUTING.md     # 贡献指南 [209行]
 ```
 
-**总计**: 6个文档，878行
+**总计**: 6个文档，~900行
 
 ---
 
@@ -22,17 +22,17 @@ docs/
 
 | 模块 | 文件 | 状态 | 说明 |
 |------|------|------|------|
-| 游戏主类 | `src/game/Game.js` | ✅ 活跃 | 唯一入口，所有逻辑内联 |
-| 音效管理 | `src/game/SoundManager.js` | ✅ 活跃 | 被Game.js使用 |
-| 输入处理 | `src/input/InputHandler.js` | ✅ 活跃 | 被Game.js使用 |
-| 渲染器 | `src/renderer/Renderer.js` | ✅ 活跃 | 被main.js使用 |
-| 精灵管理 | `src/renderer/SpriteManager.js` | ✅ 活跃 | 被main.js使用 |
+| 游戏主类 | `src/game/Game.js` | ✅ 活跃 | 唯一入口，~1200行 |
+| 音效管理 | `src/game/SoundManager.js` | ✅ 活跃 | Web Audio API |
+| 输入处理 | `src/input/InputHandler.js` | ✅ 活跃 | 键盘事件 |
+| 渲染器 | `src/renderer/Renderer.js` | ✅ 活跃 | Canvas绑定 |
+| 精灵管理 | `src/renderer/SpriteManager.js` | ✅ 活跃 | Sprite加载 |
 
 ---
 
 ## 已清理的孤岛文件
 
-以下文件已在本次清理中删除（重复/未引用）：
+以下文件已在 cb16ab0 清理中删除：
 - `src/game/Tank.js` - 逻辑已在Game.js内联
 - `src/game/EnemyTank.js` - 逻辑已在Game.js内联
 - `src/game/Bullet.js` - 使用手写数组替代
@@ -46,27 +46,21 @@ docs/
 |--------|------|------|
 | 文件结构清晰 | ✅ | 10/10 |
 | 无孤岛代码 | ✅ | 10/10 |
-| 文档完整 | ✅ | 9/10 |
-| Git commit规范 | ✅ | 7/10 |
+| 文档完整 | ✅ | 10/10 |
+| Git commit规范 | ✅ | 9/10 |
 | 无重复定义 | ✅ | 10/10 |
 
-**总分**: 46/50 → **健康** ✅
+**总分**: 49/50 → **健康** ✅
 
 ---
 
-## 行动项
+## 待修复项 (按SPEC.detailed.md §11)
 
-### 高优先级 (阻塞)
-1. [ ] 清理孤岛文件 (Tank.js, EnemyTank.js, Bullet.js, Level.js)
-2. [ ] 删除 Level.js (与 Game.js 重复)
-
-### 中优先级 (改进)
-3. [ ] 统一关卡数据来源
-4. [ ] 整理 src/game/ 目录结构
-
-### 低优先级 (优化)
-5. [ ] 补充 README.md 中的 OpenSpec 说明
-6. [ ] 提交初始清理 commit
+| # | 问题 | 优先级 | 状态 |
+|---|------|--------|------|
+| 1-7 | 高优先级项已全部修复 | **高** | ✅ |
+| 8 | 敌人AI玩家追踪逻辑 | **中** | ⏳ |
+| 9 | 冰面滑行效果 | **低** | ⏳ |
 
 ---
 
