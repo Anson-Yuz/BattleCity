@@ -7,15 +7,17 @@ docs/
 ├── SPEC.md               # 项目总览 (作业评分标准)
 ├── SPEC.detailed.md      # 详细技术规格 (像素级原版数据) [232行]
 ├── SPEC.verification.md  # 功能验收标准 (63个可测试检查点) [287行]
-├── UI.verification.md    # UI验收文档 (57个UI检查点) [新]
-└── OpenSpec.manifest.md  # 环境清单与模块状态 [81行]
+├── UI.verification.md    # UI验收文档MD版 [320行]
+├── UI.verification.html  # UI验收HTML交互版 [48KB]
+├── DIFF.comparison.md    # 原版vs当前差异分析 [新]
+└── OpenSpec.manifest.md # 环境清单与模块状态 [98行]
 
 根目录:
 ├── CHANGELOG.md          # 变更日志 [74行]
 └── CONTRIBUTING.md       # 贡献指南 [209行]
 ```
 
-**总计**: 7个文档，~1100行
+**总计**: 9个文档，~2000行
 
 ---
 
