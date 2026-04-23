@@ -550,8 +550,8 @@ export class Game {
                     continue;
                 }
 
-                if (tile === T_WATER) {
-                    // 水可穿透
+                if (tile === T_WATER || tile === T_FOREST || tile === T_ICE) {
+                    // 水、森林、冰面：子弹可穿透
                 } else if (tile === T_BASE && this.baseAlive) {
                     if (!this.baseSteel) {
                         this.baseAlive = false;
@@ -636,6 +636,7 @@ export class Game {
             if (tx < 0 || tx >= GRID_W || ty < 0 || ty >= GRID_H) return true;
 
             const tile = this.map[ty][tx];
+            // 森林(T_FOREST)和冰面(T_ICE)坦克可通行，子弹可穿透
             if (tile === T_BRICK || tile === T_STEEL || tile === T_WATER) return true;
         }
         return false;

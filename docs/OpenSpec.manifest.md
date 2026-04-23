@@ -4,10 +4,17 @@
 
 ```
 docs/
-├── SPEC.md              # 项目总览 (已有，作业评分标准)
-├── SPEC.detailed.md     # 详细技术规格 (像素级数据)
-└── SPEC.verification.md # 验收标准 (可测试检查点)
+├── SPEC.md              # 项目总览 (作业评分标准)
+├── SPEC.detailed.md     # 详细技术规格 (像素级原版数据) [231行]
+├── SPEC.verification.md  # 验收标准 (63个可测试检查点) [287行]
+└── OpenSpec.manifest.md # 环境清单与模块状态 [80行]
+
+根目录:
+├── CHANGELOG.md         # 变更日志 [71行]
+└── CONTRIBUTING.md     # 贡献指南 [209行]
 ```
+
+**总计**: 6个文档，878行
 
 ---
 
