@@ -563,7 +563,10 @@ export class Game {
                         this.map[ty][tx] = T_EMPTY;
                         this.addExplosion(b.x, b.y);
                         this.enemyBullets.splice(i, 1);
-                        this.sound.playBaseExplosion();
+                        // 原版FC基地爆炸: 使用长爆炸音效
+                        if (this.sound && typeof this.sound.playExplosion === 'function') {
+                            this.sound.playExplosion();
+                        }
                         continue;
                     }
                 }
