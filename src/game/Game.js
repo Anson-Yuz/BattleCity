@@ -492,18 +492,21 @@ export class Game {
                 }
             }
         } else {
-            // 非冰面，正常移动
+            // 非冰面，正常移动 - 分离X/Y碰撞检测（滑壁效果）
             p.slideDir = -1;  // 清除滑动状态
 
             if (dx !== 0 || dy !== 0) {
                 p.dir = newDir;
-                const newX = p.x + dx;
-                const newY = p.y + dy;
-
-                if (!this.collidesMap(newX, newY, 12, 12)) {
-                    p.x = Math.max(TILE, Math.min(newX, (GRID_W - 2) * TILE));
-                    p.y = Math.max(TILE, Math.min(newY, (GRID_H - 2) * TILE));
+                // 分离检测：可以分别沿X或Y方向滑动
+                if (dx !== 0 && !this.collidesMap(p.x + dx, p.y, 12, 12)) {
+                    p.x += dx;
                 }
+                if (dy !== 0 && !this.collidesMap(p.x, p.y + dy, 12, 12)) {
+                    p.y += dy;
+                }
+                // 边界限制
+                p.x = Math.max(TILE, Math.min(p.x, (GRID_W - 2) * TILE));
+                p.y = Math.max(TILE, Math.min(p.y, (GRID_H - 2) * TILE));
             }
         }
 
@@ -634,6 +637,7 @@ export class Game {
             const enemyTileX = Math.floor((e.x + 8) / TILE);
             const enemyTileY = Math.floor((e.y + 8) / TILE);
             e.onIce = (this.map[enemyTileY] && this.map[enemyTileY][enemyTileX] === T_ICE);
+            e.actuallyMoved = false;  // 重置移动标记
 
             // AI移动
             if (!e.onIce) {
@@ -658,6 +662,7 @@ export class Game {
             if (!this.collidesMap(newX, newY, 12, 12)) {
                 e.x = newX;
                 e.y = newY;
+                e.actuallyMoved = true;  // 标记实际移动了
                 if (e.onIce) {
                     e.dir = e.slideDir;  // 滑动时保持滑动方向
                     // 检查滑动后是否还在冰面上
@@ -839,6 +844,7 @@ export class Game {
                         alive: true,
                         hp: ENEMY_DATA[type].hp,
                         moveTimer: 0,
+                        actuallyMoved: false,  // 用于震动检测
                         shootTimer: 60,
                         isRedFlash: false,  // 初始为false，后在特定回合激活
                         onIce: false,
@@ -1172,7 +1178,8 @@ export class Game {
     }
 
     render() {
-        this.ctx.fillStyle = '#000';
+        // 深灰色背景（#1a1a1a）让地形更可见
+        this.ctx.fillStyle = '#1a1a1a';
         this.ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
         switch (this.state) {
@@ -1202,12 +1209,12 @@ export class Game {
         // PRESS ENTER Y=152 (30帧闪烁周期)
         // 1985 NAMCO Y=200
 
-        // 玩家坦克（绿色）- 居中偏左
-        this.ctx.fillStyle = '#4CAF50';
+        // 玩家坦克（黄色）- 居中偏左
+        this.ctx.fillStyle = '#FFD700';
         this.ctx.fillRect(88, 80, 16, 16);
         this.ctx.fillRect(84, 80, 4, 8);
         this.ctx.fillRect(104, 80, 4, 8);
-        this.ctx.fillStyle = '#2E7D32';
+        this.ctx.fillStyle = '#DAA520';
         this.ctx.fillRect(92, 74, 4, 8);
 
         // 敌方坦克（红色）- 居中偏右
@@ -1394,43 +1401,40 @@ export class Game {
     renderHUD() {
         // HUD半透明黑色背景
         this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-        this.ctx.fillRect(0, 0, WIDTH, 40);
+        this.ctx.fillRect(0, 0, WIDTH, 32);
 
-        const hudY = 8; // 第一行Y位置
+        const hudY = 10; // Y位置
 
-        // 分数（左侧）
+        // 第一行：SCORE + 数字 | HI + 数字 | ROUND + 数字
         this.ctx.fillStyle = '#FFF';
         this.ctx.font = '8px "Press Start 2P", monospace';
+
+        // SCORE + 数字（左侧）
         this.ctx.textAlign = 'left';
-        this.ctx.fillText(`SCORE`, 8, hudY);
-        this.ctx.fillText(`${this.score}`, 8, hudY + 12);
+        this.ctx.fillText(`SCORE ${this.score}`, 8, hudY);
 
-        // 最高分（中间）
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText(`HI`, 128, hudY);
-        this.ctx.fillText(`${this.hiScore}`, 128, hudY + 12);
-
-        // 关卡（右侧）
-        this.ctx.textAlign = 'right';
-        this.ctx.fillText(`ROUND`, 248, hudY);
-        this.ctx.fillText(`${this.round}`, 248, hudY + 12);
-
-        // 第二行：生命数（画坦克图标表示）
-        const livesY = hudY + 24;
+        // HI + 数字（中间偏左）
         this.ctx.textAlign = 'left';
-        this.ctx.fillText('TANKS', 8, livesY);
+        this.ctx.fillText(`HI ${this.hiScore}`, 100, hudY);
 
-        // 绘制坦克图标表示剩余生命
+        // ROUND + 数字（中间偏右）
+        this.ctx.textAlign = 'left';
+        this.ctx.fillText(`ROUND ${this.round}`, 180, hudY);
+
+        // 第二行左侧：坦克图标表示生命
+        const livesY = hudY + 14;
         for (let i = 0; i < this.lives; i++) {
-            const iconX = 56 + i * 12;
-            // 绿色小坦克图标
-            this.ctx.fillStyle = '#4CAF50';
-            this.ctx.fillRect(iconX, livesY - 8, 8, 8);
+            const iconX = 8 + i * 12;
+            // 黄色小坦克图标（原版FC玩家坦克颜色）
+            this.ctx.fillStyle = '#FFD700';
+            this.ctx.fillRect(iconX, livesY - 6, 8, 8);
         }
 
-        // 敌人剩余数量（右侧）
+        // 第二行右侧：敌人剩余数量
         this.ctx.textAlign = 'right';
-        this.ctx.fillText('ENEMY', 248, livesY);
+        const enemyLeft = this.totalEnemies - this.enemiesKilled;
+        this.ctx.fillText(`ENEMY ${enemyLeft}`, 248, livesY);
+    }
         const enemyRemaining = this.totalEnemies - this.enemiesKilled;
         this.ctx.fillText(`${enemyRemaining}`, 248, livesY + 12);
     }
@@ -1573,8 +1577,7 @@ export class Game {
         // 红色闪烁状态：1帧正常色+1帧纯红交替
         const isFlashing = e.isRedFlash && Math.floor(this.frame / 8) % 2 === 0;
         // 移动时1px震动效果
-        const isMoving = e.moveTimer > 0 && e.moveTimer < 60;
-        const shake = isMoving ? (this.frame % 4 === 1 ? -1 : this.frame % 4 === 3 ? 1 : 0) : 0;
+        const shake = e.actuallyMoved ? (this.frame % 4 === 1 ? -1 : this.frame % 4 === 3 ? 1 : 0) : 0;
 
         if (this.spriteManager && this.spriteManager.loaded) {
             this.spriteManager.drawEnemyTank(x, y, e.type, e.dir, Math.floor(this.frame / 8) % 2, isFlashing);
@@ -1670,38 +1673,39 @@ export class Game {
     }
 
     _drawPlayerFallback(x, y, dir) {
-        // 霓虹灯效果：青色光晕
-        this.ctx.shadowColor = '#00FFFF';
+        // 霓虹灯效果：金色光晕
+        this.ctx.shadowColor = '#FFD700';
         this.ctx.shadowBlur = 8;
 
-        this.ctx.fillStyle = '#4CAF50';
+        // 原版FC黄色玩家坦克
+        this.ctx.fillStyle = '#FFD700';
         if (dir === DIR_UP) {
             this.ctx.fillRect(x+2, y+2, 12, 12);
-            this.ctx.fillStyle = '#2E7D32';
+            this.ctx.fillStyle = '#DAA520';
             this.ctx.fillRect(x, y+2, 3, 12);
             this.ctx.fillRect(x+13, y+2, 3, 12);
-            this.ctx.fillStyle = '#1B5E20';
+            this.ctx.fillStyle = '#B8860B';
             this.ctx.fillRect(x+6, y-4, 4, 8);
         } else if (dir === DIR_DOWN) {
             this.ctx.fillRect(x+2, y+2, 12, 12);
-            this.ctx.fillStyle = '#2E7D32';
+            this.ctx.fillStyle = '#DAA520';
             this.ctx.fillRect(x, y+2, 3, 12);
             this.ctx.fillRect(x+13, y+2, 3, 12);
-            this.ctx.fillStyle = '#1B5E20';
+            this.ctx.fillStyle = '#B8860B';
             this.ctx.fillRect(x+6, y+12, 4, 8);
         } else if (dir === DIR_LEFT) {
             this.ctx.fillRect(x+2, y+2, 12, 12);
-            this.ctx.fillStyle = '#2E7D32';
+            this.ctx.fillStyle = '#DAA520';
             this.ctx.fillRect(x+2, y, 12, 3);
             this.ctx.fillRect(x+2, y+13, 12, 3);
-            this.ctx.fillStyle = '#1B5E20';
+            this.ctx.fillStyle = '#B8860B';
             this.ctx.fillRect(x-4, y+6, 8, 4);
         } else {
             this.ctx.fillRect(x+2, y+2, 12, 12);
-            this.ctx.fillStyle = '#2E7D32';
+            this.ctx.fillStyle = '#DAA520';
             this.ctx.fillRect(x+2, y, 12, 3);
             this.ctx.fillRect(x+2, y+13, 12, 3);
-            this.ctx.fillStyle = '#1B5E20';
+            this.ctx.fillStyle = '#B8860B';
             this.ctx.fillRect(x+12, y+6, 8, 4);
         }
 
