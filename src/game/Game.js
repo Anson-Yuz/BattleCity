@@ -673,11 +673,9 @@ export class Game {
                     }
                 }
             } else {
-                // 撞墙，不换方向，等下一帧重试
-                if (!e.onIce) {
-                    e.dir = Math.floor(Math.random() * 4);
-                }
-                // 冰面上slideDir保持，等碰撞解决
+                // 撞墙时不换方向，保持当前方向
+                // 等待 moveTimer > 60 时统一换方向（原版FC行为）
+                // 冰面上 slideDir 保持，等碰撞解决
             }
 
             // 边界
@@ -822,6 +820,18 @@ export class Game {
                 for (let i = 0; i < this.enemiesPerWave && this.enemiesSpawned < this.totalEnemies; i++) {
                     const spawnIdx = this.enemiesSpawned % 4;
                     const sp = SPAWN_POINTS[spawnIdx];
+
+                    // 原版FC: 敌人出生时会破坏出生点的砖墙
+                    // 检查并清理出生点障碍物
+                    const spawnTile = this.map[sp.y][sp.x];
+                    if (spawnTile === T_BRICK) {
+                        // 清除砖墙
+                        this.map[sp.y][sp.x] = T_EMPTY;
+                        this.brickState[sp.y][sp.x] = null;
+                    } else if (spawnTile === T_STEEL || spawnTile === T_WATER) {
+                        // 钢铁和水不能清除，跳过本次生成
+                        continue;
+                    }
 
                     // 从固定队列中取类型（原版FC前三关固定配比）
                     const type = this.enemySpawnQueue[this.enemiesSpawned];
