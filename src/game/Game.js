@@ -1800,7 +1800,6 @@ export class Game {
         }
 
         const maxFrames = isBase ? 30 : 20;
-        const maxFrames = isBase ? 30 : 20;
         const scale = isBase ? 2 : 1;  // 基地爆炸更大
         const t = exp.frame;
 
