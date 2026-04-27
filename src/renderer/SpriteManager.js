@@ -144,6 +144,31 @@ export class SpriteManager {
         return true;
     }
 
+    // ========== 砖墙子块绘制 ==========
+
+    /**
+     * 绘制砖墙8x8子块
+     * Ground.png 砖墙在 (1, 0)，每个砖墙16x16包含4个8x8子块
+     * subIdx: 0=左上, 1=右上, 2=左下, 3=右下
+     */
+    drawBrickSubBlock(x, y, subIdx) {
+        if (!this.loaded) return false;
+        const img = this.sprites.ground;
+        const B = 8;
+
+        // Ground.png 砖墙: (1, 0) = sx=16, sy=0
+        // 子块位置计算
+        // subIdx 0: sx=16, sy=0 (左上)
+        // subIdx 1: sx=24, sy=0 (右上)
+        // subIdx 2: sx=16, sy=8 (左下)
+        // subIdx 3: sx=24, sy=8 (右下)
+        const sx = 16 + (subIdx % 2) * B;
+        const sy = (subIdx < 2) ? 0 : B;
+
+        this.drawSprite(img, sx, sy, B, B, x, y, B, B);
+        return true;
+    }
+
     // ========== 爆炸绘制 ==========
 
     /**
