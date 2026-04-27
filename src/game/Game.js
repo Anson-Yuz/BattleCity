@@ -348,7 +348,6 @@ export class Game {
         this.spawnTimer = 0;
 
         // 原版FC固定敌人生成队列（第1关：18轻型+2速度型，第2关：14轻型+4速度型+2中型，第3关：10轻型+6速度型+3中型+1重型）
-        const ratio = ENEMY_SPAWN_RATIO[(this.round - 1) % 3];
         this.enemySpawnQueue = [];
         for (let i = 0; i < ratio.light; i++) this.enemySpawnQueue.push(E_LIGHT);
         for (let i = 0; i < ratio.speed; i++) this.enemySpawnQueue.push(E_SPEED);
