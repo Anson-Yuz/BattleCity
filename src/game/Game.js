@@ -1426,9 +1426,6 @@ export class Game {
         const enemyLeft = this.totalEnemies - this.enemiesKilled;
         this.ctx.fillText(`ENEMY ${enemyLeft}`, 248, livesY);
     }
-        const enemyRemaining = this.totalEnemies - this.enemiesKilled;
-        this.ctx.fillText(`${enemyRemaining}`, 248, livesY + 12);
-    }
 
     // ========== Sprite绘制方法 ==========
 
