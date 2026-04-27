@@ -29,6 +29,8 @@ export class SoundManager {
         this.ctx = null;
         this.enabled = true;
         this.masterVolume = 0.8;
+        this.bgmTimer = null;  // BGM循环定时器
+        this.bgmPlaying = false;
     }
 
     getCtx() {
@@ -52,6 +54,17 @@ export class SoundManager {
         if (this.ctx && this.ctx.state === 'suspended') {
             this.ctx.resume();
         }
+    }
+
+    /**
+     * 停止BGM循环
+     */
+    stopBgm() {
+        if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+        }
+        this.bgmPlaying = false;
     }
 
     /**
@@ -245,6 +258,16 @@ export class SoundManager {
                 this.createSquareOsc(freq, 0.25, 0.1);
             }, i * 100);
         });
+        // 原版BGM循环: 500ms后重新播放
+        this.stopBgm();
+        this.bgmTimer = setInterval(() => {
+            notes.forEach((freq, i) => {
+                setTimeout(() => {
+                    this.createSquareOsc(freq, 0.25, 0.1);
+                }, i * 100);
+            });
+        }, 500);
+        this.bgmPlaying = true;
     }
 
     /**
@@ -268,6 +291,16 @@ export class SoundManager {
                 this.createSquareOsc(freq, 0.2, 0.12);
             }, i * 80);
         });
+        // BGM循环: 约1秒后重新播放
+        this.stopBgm();
+        this.bgmTimer = setInterval(() => {
+            notes.forEach((freq, i) => {
+                setTimeout(() => {
+                    this.createSquareOsc(freq, 0.2, 0.12);
+                }, i * 80);
+            });
+        }, 1100);
+        this.bgmPlaying = true;
     }
 
     /**
@@ -281,6 +314,16 @@ export class SoundManager {
                 this.createSquareOsc(freq, 0.2, 0.25);
             }, i * 250);
         });
+        // BGM循环: 约1.2秒后重新播放
+        this.stopBgm();
+        this.bgmTimer = setInterval(() => {
+            notes.forEach((freq, i) => {
+                setTimeout(() => {
+                    this.createSquareOsc(freq, 0.2, 0.25);
+                }, i * 250);
+            });
+        }, 1200);
+        this.bgmPlaying = true;
     }
 
     /**

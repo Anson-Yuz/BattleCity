@@ -31,13 +31,20 @@ const T_EMPTY = 0, T_BRICK = 1, T_STEEL = 2, T_WATER = 3, T_FOREST = 4, T_ICE = 
 // ========== 敌人类型 ==========
 const E_LIGHT = 0, E_SPEED = 1, E_MEDIUM = 2, E_HEAVY = 3, E_RED = 4;
 
-// ========== 敌人属性表 ==========
+// ========== 敌人属性表（原版FC数据） ==========
 const ENEMY_DATA = [
-    { hp: 1, speed: 1.5, score: 100, color: '#808080' },   // E_LIGHT 原版FC速度1.5
-    { hp: 1, speed: 2.5, score: 200, color: '#00BFFF' },   // E_SPEED 原版FC速度2.5
-    { hp: 2, speed: 1.5, score: 300, color: '#32CD32' },   // E_MEDIUM 原版FC速度1.5
-    { hp: 3, speed: 1.0, score: 400, color: '#4169E1' },   // E_HEAVY 原版FC速度1.0
-    { hp: 1, speed: 1.5, score: 100, color: '#FF0000' }    // E_RED 原版FC速度1.5
+    { hp: 1, speed: 1.0, score: 100, color: '#808080' },   // E_LIGHT Basic
+    { hp: 1, speed: 2.0, score: 200, color: '#00BFFF' },   // E_SPEED Fast
+    { hp: 1, speed: 1.0, score: 300, color: '#32CD32' },   // E_MEDIUM Power (速射型子弹3px/帧)
+    { hp: 4, speed: 1.0, score: 400, color: '#4169E1' },   // E_HEAVY Heavy
+    { hp: 1, speed: 1.0, score: 100, color: '#FF0000' }    // E_RED Target (继承原类型)
+];
+
+// ========== 敌人固定出生配比（原版FC前三关） ==========
+const ENEMY_SPAWN_RATIO = [
+    { light: 18, speed: 2, medium: 0, heavy: 0, total: 20, perWave: 4 },   // 第1关: 20个, 5波
+    { light: 21, speed: 6, medium: 3, heavy: 0, total: 30, perWave: 6 },   // 第2关: 30个, 5波
+    { light: 20, speed: 12, medium: 6, heavy: 2, total: 40, perWave: 5 }   // 第3关: 40个, 8波
 ];
 
 // ========== 敌人出生点 (4个固定位置) ==========
@@ -78,11 +85,11 @@ const LEVELS = [
         [0,0,0,0,0,0,0,0,0,0,0,0,0],  // y=1  空地
         [0,0,0,0,0,0,0,0,0,0,0,0,0],  // y=2
         [0,0,1,1,0,0,0,0,0,1,1,0,0],  // y=3  顶部砖墙
-        [0,0,1,0,0,0,0,0,0,0,1,0,0],  // y=4
-        [0,0,0,0,0,1,1,1,0,0,0,0,0],  // y=5  中部砖墙
+        [0,0,1,0,0,3,3,0,0,0,1,0,0],  // y=4  水障碍
+        [0,0,0,0,0,3,3,0,0,0,0,0,0],  // y=5  水障碍
         [0,0,0,0,0,1,6,1,0,0,0,0,0],  // y=6  基地在中央+3x3保护
-        [0,0,0,0,0,1,0,1,0,0,0,0,0],  // y=7
-        [0,0,0,0,0,1,1,1,0,0,0,0,0],  // y=8  中部砖墙
+        [0,0,0,0,0,3,3,0,0,0,0,0,0],  // y=7  水障碍
+        [0,0,1,0,0,3,3,0,0,0,1,0,0],  // y=8  水障碍
         [0,0,1,0,0,0,0,0,0,0,1,0,0],  // y=9
         [0,0,1,1,0,0,0,0,0,1,1,0,0],  // y=10 底部砖墙
         [0,0,0,0,0,0,0,0,0,0,0,0,0],  // y=11
@@ -93,13 +100,13 @@ const LEVELS = [
         [0,0,0,0,0,0,0,0,0,0,0,0,0],  // y=0  空地边界
         [0,0,0,0,0,0,0,0,0,0,0,0,0],  // y=1  空地
         [0,0,1,1,1,1,0,1,1,1,1,0,0],  // y=2  顶部迷宫
-        [0,0,1,0,0,0,0,0,0,0,1,0,0],  // y=3
-        [0,0,0,0,0,0,0,0,0,0,0,0,0],  // y=4
+        [0,0,1,0,0,2,0,0,0,0,1,0,0],  // y=3  钢铁加固
+        [0,0,4,0,0,0,0,0,0,0,4,0,0],  // y=4  森林
         [0,0,0,0,1,1,0,1,1,0,0,0,0],  // y=5  中央通道
-        [0,0,0,0,0,0,0,0,0,0,0,0,0],  // y=6
+        [0,0,0,3,3,0,0,0,3,3,0,0,0],  // y=6  水障碍
         [0,0,0,0,1,1,0,1,1,0,0,0,0],  // y=7  中央通道
-        [0,0,0,0,0,0,0,0,0,0,0,0,0],  // y=8
-        [0,0,1,0,0,0,0,0,0,0,1,0,0],  // y=9
+        [0,0,4,0,0,0,0,0,0,0,4,0,0],  // y=8  森林
+        [0,0,1,0,0,2,0,0,0,0,1,0,0],  // y=9  钢铁加固
         [0,0,1,1,1,1,6,1,1,1,1,0,0],  // y=10 底部迷宫+基地3x3保护
         [0,0,0,0,0,0,0,0,0,0,0,0,0],  // y=11
         [0,0,0,0,0,0,0,0,0,0,0,0,0]   // y=12 空地
@@ -123,6 +130,8 @@ export class Game {
         this.score = 0;
         this.hiScore = parseInt(localStorage.getItem('bc_hi') || '0');
         this.lives = 3;
+        this.hasSavedProgress = this.checkSavedProgress();
+        this.continueSelected = false;
 
         // 游戏对象
         this.player = null;
@@ -132,6 +141,12 @@ export class Game {
         this.explosions = [];
         this.powerups = [];
         this.map = null;
+        this.screenFlash = 0;  // 屏幕闪白计数器
+
+        // 砖墙子块状态 (每个砖墙瓦片由4个8x8子块组成)
+        // subState: 0=已消失, 1=存在, 2=闪烁中
+        // 结构: this.brickState[y][x] = [tl, tr, bl, br] (左上/右上/左下/右下)
+        this.brickState = [];
 
         // 敌人管理
         this.enemiesSpawned = 0;
@@ -144,7 +159,7 @@ export class Game {
 
         // 敌人子弹池 (最多3发)
         this.enemyBulletPool = [];
-        this.maxEnemyBullets = 4;  // 原版FC最多4发
+        this.maxEnemyBullets = 3;  // 原版FC最多3发
 
         // 基地
         this.baseX = BASE_X;
@@ -199,8 +214,29 @@ export class Game {
                 this.resetGame();
                 return;
             }
-            if (this.state === STATE.TITLE && (e.key === 'Enter' || e.key === ' ')) {
-                this.startRound();
+            if (this.state === STATE.TITLE) {
+                if (this.hasSavedProgress && (e.key === '2')) {
+                    // 直接选择继续
+                    this.continueSelected = true;
+                    this.loadProgress();
+                    return;
+                }
+                if (this.hasSavedProgress && (e.key === '1' || (!this.continueSelected && (e.key === 'Enter' || e.key === ' ')))) {
+                    // 选择新游戏
+                    this.continueSelected = false;
+                    this.startRound();
+                    return;
+                }
+                if (this.continueSelected && (e.key === 'Enter' || e.key === ' ')) {
+                    // 确认继续
+                    this.loadProgress();
+                    this.continueSelected = false;
+                    return;
+                }
+                if (!this.hasSavedProgress && (e.key === 'Enter' || e.key === ' ')) {
+                    // 无存档，直接开始
+                    this.startRound();
+                }
             }
             if (this.state === STATE.ROUND_START && (e.key === 'Enter' || e.key === ' ')) {
                 this.beginPlay();
@@ -221,6 +257,37 @@ export class Game {
         this.enemyBullets = [];
         this.explosions = [];
         this.powerups = [];
+        this.screenFlash = 0;
+        localStorage.removeItem('bc_progress');
+        this.hasSavedProgress = false;
+    }
+
+    checkSavedProgress() {
+        const saved = localStorage.getItem('bc_progress');
+        return saved !== null;
+    }
+
+    saveProgress() {
+        const progress = {
+            round: this.round,
+            score: this.score,
+            lives: this.lives,
+            hiScore: this.hiScore
+        };
+        localStorage.setItem('bc_progress', JSON.stringify(progress));
+    }
+
+    loadProgress() {
+        const saved = localStorage.getItem('bc_progress');
+        if (saved) {
+            const progress = JSON.parse(saved);
+            this.round = progress.round;
+            this.score = progress.score;
+            this.lives = progress.lives;
+            this.hiScore = progress.hiScore;
+            return true;
+        }
+        return false;
     }
 
     startRound() {
@@ -232,6 +299,7 @@ export class Game {
 
     beginPlay() {
         this.state = STATE.PLAYING;
+        this.screenFlash = 0;
         this.initLevel();
     }
 
@@ -248,6 +316,25 @@ export class Game {
         const levelIndex = (this.round - 1) % LEVELS.length;
         this.map = JSON.parse(JSON.stringify(LEVELS[levelIndex]));
 
+        // 设置本关敌人数和波次
+        const ratio = ENEMY_SPAWN_RATIO[(this.round - 1) % 3];
+        this.totalEnemies = ratio.total;
+        this.enemiesPerWave = ratio.perWave;
+
+        // 初始化砖墙子块状态
+        this.brickState = [];
+        for (let y = 0; y < GRID_H; y++) {
+            this.brickState[y] = [];
+            for (let x = 0; x < GRID_W; x++) {
+                if (this.map[y][x] === T_BRICK) {
+                    // 4个子块都是"存在"状态
+                    this.brickState[y][x] = [1, 1, 1, 1];
+                } else {
+                    this.brickState[y][x] = null;
+                }
+            }
+        }
+
         // 重置
         this.enemies = [];
         this.playerBullets = [];
@@ -259,6 +346,19 @@ export class Game {
         this.enemiesKilled = 0;
         this.lastWaveSpawned = 0;
         this.spawnTimer = 0;
+
+        // 原版FC固定敌人生成队列（第1关：18轻型+2速度型，第2关：14轻型+4速度型+2中型，第3关：10轻型+6速度型+3中型+1重型）
+        const ratio = ENEMY_SPAWN_RATIO[(this.round - 1) % 3];
+        this.enemySpawnQueue = [];
+        for (let i = 0; i < ratio.light; i++) this.enemySpawnQueue.push(E_LIGHT);
+        for (let i = 0; i < ratio.speed; i++) this.enemySpawnQueue.push(E_SPEED);
+        for (let i = 0; i < ratio.medium; i++) this.enemySpawnQueue.push(E_MEDIUM);
+        for (let i = 0; i < ratio.heavy; i++) this.enemySpawnQueue.push(E_HEAVY);
+        // 打乱顺序（原版FC实际上是按顺序生成的，但视觉上看起来随机）
+        for (let i = this.enemySpawnQueue.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [this.enemySpawnQueue[i], this.enemySpawnQueue[j]] = [this.enemySpawnQueue[j], this.enemySpawnQueue[i]];
+        }
 
         this.baseAlive = true;
         this.baseSteel = false;
@@ -281,7 +381,11 @@ export class Game {
             dir: DIR_UP,
             alive: true,
             spawnX: PLAYER_SPAWN_X,
-            spawnY: PLAYER_SPAWN_Y
+            spawnY: PLAYER_SPAWN_Y,
+            onIce: false,    // 是否在冰面上
+            slideDir: -1,    // 滑动方向，-1表示不滑动
+            lastX: PLAYER_SPAWN_X * TILE,
+            lastY: PLAYER_SPAWN_Y * TILE
         };
     }
 
@@ -321,6 +425,7 @@ export class Game {
         this.updateSpawns();
         this.updateExplosions();
         this.updatePowerups();
+        this.updateBrickFlash();
         this.updateTimers();
         this.checkCollisions();
         this.checkWin();
@@ -333,23 +438,73 @@ export class Game {
         const p = this.player;
         const input = this.input.get();
 
+        // 记录上一帧位置用于震动检测
+        p.lastX = p.x;
+        p.lastY = p.y;
+
+        // 检查玩家是否在冰面上
+        const playerTileX = Math.floor((p.x + 8) / TILE);
+        const playerTileY = Math.floor((p.y + 8) / TILE);
+        p.onIce = (this.map[playerTileY] && this.map[playerTileY][playerTileX] === T_ICE);
+
         // 移动
         let dx = 0, dy = 0;
         let newDir = p.dir;
 
-        if (input.up) { dy = -2; newDir = DIR_UP; }
-        if (input.down) { dy = 2; newDir = DIR_DOWN; }
-        if (input.left) { dx = -2; newDir = DIR_LEFT; }
-        if (input.right) { dx = 2; newDir = DIR_RIGHT; }
+        if (input.up) { dy = -1; newDir = DIR_UP; }
+        if (input.down) { dy = 1; newDir = DIR_DOWN; }
+        if (input.left) { dx = -1; newDir = DIR_LEFT; }
+        if (input.right) { dx = 1; newDir = DIR_RIGHT; }
 
-        if (dx !== 0 || dy !== 0) {
-            p.dir = newDir;
-            const newX = p.x + dx;
-            const newY = p.y + dy;
+        if (p.onIce) {
+            // 冰面滑动逻辑
+            if (p.slideDir !== -1) {
+                // 正在滑动，继续滑动直到撞墙或离开冰面
+                const slideDx = DX[p.slideDir];
+                const slideDy = DY[p.slideDir];
+                const newX = p.x + slideDx;
+                const newY = p.y + slideDy;
 
-            if (!this.collidesMap(newX, newY, 14, 14)) {
-                p.x = Math.max(TILE, Math.min(newX, (GRID_W - 2) * TILE));
-                p.y = Math.max(TILE, Math.min(newY, (GRID_H - 2) * TILE));
+                if (!this.collidesMap(newX, newY, 12, 12)) {
+                    p.x = Math.max(TILE, Math.min(newX, (GRID_W - 2) * TILE));
+                    p.y = Math.max(TILE, Math.min(newY, (GRID_H - 2) * TILE));
+                    p.dir = p.slideDir;
+
+                    // 检查滑动后是否还在冰面上
+                    const newTileX = Math.floor((p.x + 8) / TILE);
+                    const newTileY = Math.floor((p.y + 8) / TILE);
+                    if (this.map[newTileY][newTileX] !== T_ICE) {
+                        p.slideDir = -1;  // 离开冰面，停止滑动
+                    }
+                } else {
+                    // 撞墙，停止滑动
+                    p.slideDir = -1;
+                }
+            } else if (dx !== 0 || dy !== 0) {
+                // 有新输入，开始新的滑动
+                p.dir = newDir;
+                p.slideDir = newDir;
+                const newX = p.x + dx;
+                const newY = p.y + dy;
+
+                if (!this.collidesMap(newX, newY, 12, 12)) {
+                    p.x = Math.max(TILE, Math.min(newX, (GRID_W - 2) * TILE));
+                    p.y = Math.max(TILE, Math.min(newY, (GRID_H - 2) * TILE));
+                }
+            }
+        } else {
+            // 非冰面，正常移动
+            p.slideDir = -1;  // 清除滑动状态
+
+            if (dx !== 0 || dy !== 0) {
+                p.dir = newDir;
+                const newX = p.x + dx;
+                const newY = p.y + dy;
+
+                if (!this.collidesMap(newX, newY, 12, 12)) {
+                    p.x = Math.max(TILE, Math.min(newX, (GRID_W - 2) * TILE));
+                    p.y = Math.max(TILE, Math.min(newY, (GRID_H - 2) * TILE));
+                }
             }
         }
 
@@ -367,18 +522,24 @@ export class Game {
 
         const p = this.player;
 
+        // 原版FC：无星星时必须等子弹消失才能发下一发
         if (this.fireLevel === 0) {
-            // 单发
+            // 检查是否有活跃子弹
+            const hasActiveBullet = this.playerBullets.length > 0;
+            if (hasActiveBullet) return; // 必须等子弹消失
+
+            // 单发，子弹速度2px/帧
             const bx = p.x + 6 + DX[p.dir] * 12;
             const by = p.y + 6 + DY[p.dir] * 12;
-            this.playerBullets.push({ x: bx, y: by, dir: p.dir, pierce: 0 });
+            this.playerBullets.push({ x: bx, y: by, dir: p.dir, speed: 2 });
         } else if (this.fireLevel === 1) {
-            // 快速单发
+            // 快速单发，子弹速度3px/帧
             const bx = p.x + 6 + DX[p.dir] * 12;
             const by = p.y + 6 + DY[p.dir] * 12;
-            this.playerBullets.push({ x: bx, y: by, dir: p.dir, pierce: 0 });
+            this.playerBullets.push({ x: bx, y: by, dir: p.dir, speed: 3 });
         } else if (this.fireLevel === 2) {
-            // LV2: 双发紧间隔
+            // LV2: 双发紧间隔，子弹速度3px/帧，可穿钢
+            if (this.playerBullets.length >= 2) return; // 限制2发
             const offsets = [-2, 2];
             for (const ox of offsets) {
                 let bx, by;
@@ -389,10 +550,11 @@ export class Game {
                     bx = p.x + 6 + DX[p.dir] * 12;
                     by = p.y + 6 + ox;
                 }
-                this.playerBullets.push({ x: bx, y: by, dir: p.dir, pierce: 0 });
+                this.playerBullets.push({ x: bx, y: by, dir: p.dir, speed: 3, pierce: 1 });
             }
         } else {
-            // LV3: 双发宽间隔
+            // LV3: 双发宽间隔，子弹速度3px/帧，可穿钢
+            if (this.playerBullets.length >= 2) return; // 限制2发
             const offsets = [-4, 4];
             for (const ox of offsets) {
                 let bx, by;
@@ -403,7 +565,7 @@ export class Game {
                     bx = p.x + 6 + DX[p.dir] * 12;
                     by = p.y + 6 + ox;
                 }
-                this.playerBullets.push({ x: bx, y: by, dir: p.dir, pierce: 0 });  // 原版FC: 无穿甲弹
+                this.playerBullets.push({ x: bx, y: by, dir: p.dir, speed: 3, pierce: 1 });
             }
         }
 
@@ -414,9 +576,10 @@ export class Game {
     updatePlayerBullets() {
         for (let i = this.playerBullets.length - 1; i >= 0; i--) {
             const b = this.playerBullets[i];
+            const bulletSpeed = b.speed || 2; // 原版FC：无星星2px/帧，1星+ 3px/帧
 
-            b.x += DX[b.dir] * 5;  // 原版FC玩家弹速5
-            b.y += DY[b.dir] * 5;
+            b.x += DX[b.dir] * bulletSpeed;
+            b.y += DY[b.dir] * bulletSpeed;
 
             // 边界
             if (b.x < 0 || b.x > WIDTH || b.y < 0 || b.y > HEIGHT) {
@@ -436,18 +599,27 @@ export class Game {
             const tile = this.map[ty][tx];
 
             if (tile === T_BRICK) {
-                this.map[ty][tx] = T_EMPTY;
-                this.addExplosion(b.x, b.y);
-                this.playerBullets.splice(i, 1);
-                this.sound.playHit();
+                // 砖墙破坏：逐8x8子块消失
+                const hitSubBlocks = this.hitBrickSubBlock(tx, ty, b.x, b.y, b.pierce ? 2 : 1);
+                if (!b.pierce) {
+                    this.playerBullets.splice(i, 1);
+                }
+                if (hitSubBlocks > 0) {
+                    this.addExplosion(b.x, b.y);
+                    this.sound.playHit();
+                }
                 continue;
             }
 
             if (tile === T_STEEL) {
-                // 原版FC: 无穿甲弹，钢铁墙不可摧毁
-                this.addExplosion(b.x, b.y);
-                this.playerBullets.splice(i, 1);
-                this.sound.playHit();
+                // 原版FC：0星不能穿钢，2/3星可以穿透
+                if (b.pierce) {
+                    // 穿钢弹继续飞行（不销毁）
+                } else {
+                    this.addExplosion(b.x, b.y);
+                    this.playerBullets.splice(i, 1);
+                    this.sound.playBulletHitSteel();
+                }
                 continue;
             }
         }
@@ -459,23 +631,49 @@ export class Game {
         for (let i = this.enemies.length - 1; i >= 0; i--) {
             const e = this.enemies[i];
 
+            // 检查是否在冰面上
+            const enemyTileX = Math.floor((e.x + 8) / TILE);
+            const enemyTileY = Math.floor((e.y + 8) / TILE);
+            e.onIce = (this.map[enemyTileY] && this.map[enemyTileY][enemyTileX] === T_ICE);
+
             // AI移动
-            e.moveTimer++;
-            if (e.moveTimer > 60) {
-                e.moveTimer = 0;
-                e.dir = Math.floor(Math.random() * 4);
+            if (!e.onIce) {
+                // 非冰面，正常随机移动
+                e.moveTimer++;
+                if (e.moveTimer > 60) {
+                    e.moveTimer = 0;
+                    e.dir = Math.floor(Math.random() * 4);
+                }
+                e.slideDir = -1;  // 清除滑动状态
+            } else if (e.slideDir === -1) {
+                // 在冰面上且没有滑动方向，随机选择一个方向开始滑动
+                e.slideDir = Math.floor(Math.random() * 4);
             }
 
             // 移动
             const speed = ENEMY_DATA[e.type].speed;
-            const newX = e.x + DX[e.dir] * speed;
-            const newY = e.y + DY[e.dir] * speed;
+            const moveDir = (e.onIce && e.slideDir !== -1) ? e.slideDir : e.dir;
+            const newX = e.x + DX[moveDir] * speed;
+            const newY = e.y + DY[moveDir] * speed;
 
-            if (!this.collidesMap(newX, newY, 14, 14)) {
+            if (!this.collidesMap(newX, newY, 12, 12)) {
                 e.x = newX;
                 e.y = newY;
+                if (e.onIce) {
+                    e.dir = e.slideDir;  // 滑动时保持滑动方向
+                    // 检查滑动后是否还在冰面上
+                    const newTileX = Math.floor((e.x + 8) / TILE);
+                    const newTileY = Math.floor((e.y + 8) / TILE);
+                    if (this.map[newTileY][newTileX] !== T_ICE) {
+                        e.slideDir = -1;  // 离开冰面，停止滑动
+                    }
+                }
             } else {
-                e.dir = Math.floor(Math.random() * 4);
+                // 撞墙，不换方向，等下一帧重试
+                if (!e.onIce) {
+                    e.dir = Math.floor(Math.random() * 4);
+                }
+                // 冰面上slideDir保持，等碰撞解决
             }
 
             // 边界
@@ -499,9 +697,11 @@ export class Game {
                 this.enemiesKilled++;
                 this.sound.playExplosion();
 
-                // 5%概率掉落道具
-                if (Math.random() < 0.05) {
-                    this.spawnPowerup(e.x, e.y);
+                // 红色闪烁坦克100%掉落道具（6种均等概率）
+                if (e.isRedFlash) {
+                    this.spawnPowerup(e.x, e.y, true);  // 强制掉落
+                } else if (Math.random() < 0.05) {
+                    this.spawnPowerup(e.x, e.y, false);  // 5%概率掉落
                 }
             }
         }
@@ -513,19 +713,23 @@ export class Game {
         const bx = e.x + 6 + DX[e.dir] * 12;
         const by = e.y + 6 + DY[e.dir] * 12;
 
+        // 原版FC：中型/绿色坦克子弹速度3px/帧，其他2px/帧
+        const bulletSpeed = (e.type === E_MEDIUM) ? 3 : 2;
+
         this.enemyBullets.push({
-            x: bx, y: by, dir: e.dir
+            x: bx, y: by, dir: e.dir, speed: bulletSpeed
         });
 
-        this.sound.playShoot();
+        this.sound.playEnemyShoot();
     }
 
     updateEnemyBullets() {
         for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
             const b = this.enemyBullets[i];
+            const bulletSpeed = b.speed || 2; // 原版FC：普通2px/帧，速射型3px/帧
 
-            b.x += DX[b.dir] * 2.5;  // 原版FC敌弹速2.5
-            b.y += DY[b.dir] * 2.5;
+            b.x += DX[b.dir] * bulletSpeed;
+            b.y += DY[b.dir] * bulletSpeed;
 
             // 边界
             if (b.x < 0 || b.x > WIDTH || b.y < 0 || b.y > HEIGHT) {
@@ -541,7 +745,8 @@ export class Game {
                 const tile = this.map[ty][tx];
 
                 if (tile === T_BRICK) {
-                    this.map[ty][tx] = T_EMPTY;
+                    // 敌方子弹也按子块破坏（但始终只破坏1个）
+                    this.hitBrickSubBlock(tx, ty, b.x, b.y, 1);
                     this.addExplosion(b.x, b.y);
                     this.enemyBullets.splice(i, 1);
                     this.sound.playHit();
@@ -551,7 +756,7 @@ export class Game {
                 if (tile === T_STEEL) {
                     this.addExplosion(b.x, b.y);
                     this.enemyBullets.splice(i, 1);
-                    this.sound.playHit();
+                    this.sound.playBulletHitSteel();
                     continue;
                 }
 
@@ -561,23 +766,33 @@ export class Game {
                     if (!this.baseSteel) {
                         this.baseAlive = false;
                         this.map[ty][tx] = T_EMPTY;
-                        this.addExplosion(b.x, b.y);
+                        this.addExplosion(b.x, b.y, 'base');
                         this.enemyBullets.splice(i, 1);
-                        // 原版FC基地爆炸: 使用长爆炸音效
-                        if (this.sound && typeof this.sound.playExplosion === 'function') {
-                            this.sound.playExplosion();
-                        }
+                        this.sound.playBaseExplosion();
                         continue;
                     }
                 }
             }
 
-            // 玩家碰撞
-            if (this.player && this.player.alive && !this.playerInvincible) {
-                if (b.x > this.player.x && b.x < this.player.x + 16 &&
-                    b.y > this.player.y && b.y < this.player.y + 16) {
-                    this.playerHit();
-                    this.enemyBullets.splice(i, 1);
+            // 玩家碰撞（4x4碰撞箱）
+            if (this.player && this.player.alive) {
+                // 敌方子弹4x4碰撞箱
+                const bLeft = b.x - 2, bRight = b.x + 2;
+                const bTop = b.y - 2, bBottom = b.y + 2;
+                // 玩家12x12碰撞箱
+                const pLeft = this.player.x + 2, pRight = this.player.x + 14;
+                const pTop = this.player.y + 2, pBottom = this.player.y + 14;
+
+                if (bRight > pLeft && bLeft < pRight && bBottom > pTop && bTop < pBottom) {
+                    if (this.playerInvincible) {
+                        // 头盔激活：子弹被弹开/销毁
+                        this.addExplosion(b.x, b.y);
+                        this.enemyBullets.splice(i, 1);
+                        this.sound.playHit();
+                    } else {
+                        this.playerHit();
+                        this.enemyBullets.splice(i, 1);
+                    }
                 }
             }
         }
@@ -594,13 +809,18 @@ export class Game {
             if (this.spawnTimer >= this.waveInterval) {
                 this.spawnTimer = 0;
 
+                // 新一波生成时播放警告音（第一波除外）
+                if (this.enemiesSpawned > 0 && this.enemiesSpawned % this.enemiesPerWave === 0) {
+                    this.sound.playEnemyWarning();
+                }
+
                 // 生成一波敌人
                 for (let i = 0; i < this.enemiesPerWave && this.enemiesSpawned < this.totalEnemies; i++) {
                     const spawnIdx = this.enemiesSpawned % 4;
                     const sp = SPAWN_POINTS[spawnIdx];
 
-                    // 随机类型
-                    const type = Math.floor(Math.random() * 5);
+                    // 从固定队列中取类型（原版FC前三关固定配比）
+                    const type = this.enemySpawnQueue[this.enemiesSpawned];
 
                     // 原版FC: 敌人朝向玩家位置生成
                     const dx = PLAYER_SPAWN_X * TILE - sp.x * TILE;
@@ -620,8 +840,17 @@ export class Game {
                         alive: true,
                         hp: ENEMY_DATA[type].hp,
                         moveTimer: 0,
-                        shootTimer: 60
+                        shootTimer: 60,
+                        isRedFlash: false,  // 初始为false，后在特定回合激活
+                        onIce: false,
+                        slideDir: -1
                     });
+
+                    // 红色闪烁状态：第4、11、18台坦克触发（索引3、10、17）
+                    const redFlashIndex = this.enemiesSpawned;
+                    if (redFlashIndex === 3 || redFlashIndex === 10 || redFlashIndex === 17) {
+                        this.enemies[this.enemies.length - 1].isRedFlash = true;
+                    }
 
                     this.enemiesSpawned++;
                 }
@@ -652,16 +881,23 @@ export class Game {
 
     updateExplosions() {
         for (let i = this.explosions.length - 1; i >= 0; i--) {
-            this.explosions[i].frame++;
-            if (this.explosions[i].frame > 15) {
+            const exp = this.explosions[i];
+            exp.frame++;
+            const maxFrames = exp.type === 'base' ? 30 : 20;
+            if (exp.frame > maxFrames) {
                 this.explosions.splice(i, 1);
             }
         }
     }
 
-    spawnPowerup(x, y) {
-        if (this.powerups.length > 0) return;
+    spawnPowerup(x, y, forced = false) {
+        // 红色闪烁坦克掉落时：如果已有道具则替换
+        if (!forced && this.powerups.length > 0) return;
+        if (forced && this.powerups.length > 0) {
+            this.powerups.pop();  // 移除旧道具
+        }
 
+        // 6种道具均等概率
         const types = ['star', 'bomb', 'clock', 'helmet', 'shovel', 'tank'];
         const type = types[Math.floor(Math.random() * types.length)];
 
@@ -748,18 +984,47 @@ export class Game {
     }
 
     checkCollisions() {
-        // 玩家子弹 vs 敌人
+        // 玩家子弹 vs 敌人（4x4碰撞箱）
         for (let bi = this.playerBullets.length - 1; bi >= 0; bi--) {
             const b = this.playerBullets[bi];
+            // 子弹4x4碰撞箱：b.x±2, b.y±2
+            const bLeft = b.x - 2, bRight = b.x + 2;
+            const bTop = b.y - 2, bBottom = b.y + 2;
 
             for (const e of this.enemies) {
                 if (!e.alive) continue;
-                if (b.x > e.x && b.x < e.x + 16 && b.y > e.y && b.y < e.y + 16) {
+                // 敌人12x12碰撞箱：e.x+2到e.x+14
+                const eLeft = e.x + 2, eRight = e.x + 14;
+                const eTop = e.y + 2, eBottom = e.y + 14;
+
+                if (bRight > eLeft && bLeft < eRight && bBottom > eTop && bTop < eBottom) {
                     e.hp--;
                     if (e.hp <= 0) {
                         e.alive = false;
                     }
                     this.playerBullets.splice(bi, 1);
+                    break;
+                }
+            }
+        }
+
+        // 玩家子弹 vs 敌方子弹（4x4碰撞箱互撞）
+        for (let pi = this.playerBullets.length - 1; pi >= 0; pi--) {
+            const pb = this.playerBullets[pi];
+            const pbLeft = pb.x - 2, pbRight = pb.x + 2;
+            const pbTop = pb.y - 2, pbBottom = pb.y + 2;
+
+            for (let ei = this.enemyBullets.length - 1; ei >= 0; ei--) {
+                const eb = this.enemyBullets[ei];
+                const ebLeft = eb.x - 2, ebRight = eb.x + 2;
+                const ebTop = eb.y - 2, ebBottom = eb.y + 2;
+
+                if (pbRight > ebLeft && pbLeft < ebRight && pbBottom > ebTop && pbTop < ebBottom) {
+                    // 两弹相遇，互相销毁
+                    this.playerBullets.splice(pi, 1);
+                    this.enemyBullets.splice(ei, 1);
+                    this.addExplosion((pb.x + eb.x) / 2, (pb.y + eb.y) / 2);
+                    this.sound.playHit();
                     break;
                 }
             }
@@ -782,6 +1047,7 @@ export class Game {
         if (this.lives <= 0) {
             this.player.alive = false;
             this.state = STATE.GAME_OVER;
+            this.sound.playGameOver();
             if (this.score > this.hiScore) {
                 this.hiScore = this.score;
                 localStorage.setItem('bc_hi', this.hiScore.toString());
@@ -796,20 +1062,109 @@ export class Game {
         }
     }
 
-    addExplosion(x, y) {
-        this.explosions.push({ x, y, frame: 0, type: 'normal' });
+    addExplosion(x, y, type = 'normal') {
+        this.explosions.push({ x, y, frame: 0, type });
+        // 霓虹灯效果：爆炸时全屏闪白0.1秒
+        if (type === 'base') {
+            this.screenFlash = 6; // 约0.1秒@60fps
+        }
+    }
+
+    /**
+     * 处理砖墙子块被击中
+     * @param {number} tx - 瓦片X坐标
+     * @param {number} ty - 瓦片Y坐标
+     * @param {number} bx - 子弹X坐标
+     * @param {number} by - 子弹Y坐标
+     * @param {number} count - 摧毁的子块数量（普通子弹1个，强化子弹2个）
+     * @returns {number} 实际摧毁的子块数量
+     */
+    hitBrickSubBlock(tx, ty, bx, by, count) {
+        const brick = this.brickState[ty][tx];
+        if (!brick) return 0;
+
+        // 确定子弹命中哪个8x8子块
+        // bx, by是子弹中心坐标
+        const localX = bx - tx * TILE;  // 0-15
+        const localY = by - ty * TILE;  // 0-15
+
+        // 子块索引: 0=左上, 1=右上, 2=左下, 3=右下
+        const subIdx = (localY < 8 ? 0 : 2) + (localX >= 8 ? 1 : 0);
+
+        let destroyed = 0;
+
+        // 先标记被击中的子块为闪烁状态（1帧）
+        if (brick[subIdx] === 1) {
+            brick[subIdx] = 2;  // 闪烁状态
+            destroyed = 1;
+        }
+
+        // 如果是强化子弹且还有配额，随机再摧毁一个相邻子块
+        if (count > 1) {
+            // 找一个已存在但未闪烁的相邻子块
+            const adjacent = [];
+            if (subIdx === 0 || subIdx === 1) {
+                // 上排，尝试找下排的
+                if (brick[2] === 1) adjacent.push(2);
+                if (brick[3] === 1) adjacent.push(3);
+            } else {
+                // 下排，尝试找上排的
+                if (brick[0] === 1) adjacent.push(0);
+                if (brick[1] === 1) adjacent.push(1);
+            }
+            if (adjacent.length > 0) {
+                const pick = adjacent[Math.floor(Math.random() * adjacent.length)];
+                brick[pick] = 2;
+                destroyed++;
+            }
+        }
+
+        // 检查是否所有子块都已消失
+        if (brick[0] === 0 && brick[1] === 0 && brick[2] === 0 && brick[3] === 0) {
+            this.map[ty][tx] = T_EMPTY;
+            this.brickState[ty][tx] = null;
+        }
+
+        return destroyed;
+    }
+
+    /**
+     * 更新砖墙闪烁状态（每帧调用）
+     * 将闪烁状态(2)的子块转为消失状态(0)
+     */
+    updateBrickFlash() {
+        for (let y = 0; y < GRID_H; y++) {
+            for (let x = 0; x < GRID_W; x++) {
+                const brick = this.brickState[y][x];
+                if (brick) {
+                    for (let j = 0; j < 4; j++) {
+                        if (brick[j] === 2) {  // 闪烁状态
+                            brick[j] = 0;  // 1帧后消失
+                        }
+                    }
+                    // 再次检查是否全部消失
+                    if (brick[0] === 0 && brick[1] === 0 && brick[2] === 0 && brick[3] === 0) {
+                        this.map[y][x] = T_EMPTY;
+                        this.brickState[y][x] = null;
+                    }
+                }
+            }
+        }
     }
 
     checkWin() {
         if (this.enemiesKilled >= this.totalEnemies && this.enemies.length === 0) {
             this.state = STATE.STAGE_CLEAR;
             this.sound.playClear();
+            // 保存当前进度
+            this.saveProgress();
         }
     }
 
     checkLose() {
         if (!this.baseAlive) {
             this.state = STATE.GAME_OVER;
+            this.sound.playGameOver();
             if (this.score > this.hiScore) {
                 this.hiScore = this.score;
                 localStorage.setItem('bc_hi', this.hiScore.toString());
@@ -871,17 +1226,44 @@ export class Game {
         this.ctx.fillText('BATTLE', 128, 104);
         this.ctx.fillText('CITY', 128, 120);
 
-        // PRESS ENTER 闪烁 (30帧周期)
-        if (Math.floor(this.frame / 30) % 2 === 0) {
+        // 菜单选项 (30帧闪烁周期)
+        if (this.hasSavedProgress) {
+            // 有存档时显示 NEW GAME / CONTINUE
             this.ctx.fillStyle = '#FFF';
-            this.ctx.font = '10px "Press Start 2P", monospace';
-            this.ctx.fillText('PRESS ENTER', 128, 152);
+            this.ctx.font = '8px "Press Start 2P", monospace';
+            if (this.continueSelected) {
+                this.ctx.fillStyle = '#FFD700';
+                this.ctx.fillText('1:NEW GAME', 96, 152);
+                if (Math.floor(this.frame / 30) % 2 === 0) {
+                    this.ctx.fillStyle = '#FFF';
+                    this.ctx.fillText('2:CONTINUE', 160, 152);
+                }
+            } else {
+                if (Math.floor(this.frame / 30) % 2 === 0) {
+                    this.ctx.fillStyle = '#FFF';
+                    this.ctx.fillText('1:NEW GAME', 96, 152);
+                }
+                this.ctx.fillStyle = '#FFD700';
+                this.ctx.fillText('2:CONTINUE', 160, 152);
+            }
+        } else {
+            // 无存档时显示 PRESS ENTER
+            if (Math.floor(this.frame / 30) % 2 === 0) {
+                this.ctx.fillStyle = '#FFF';
+                this.ctx.font = '10px "Press Start 2P", monospace';
+                this.ctx.fillText('PRESS ENTER', 128, 152);
+            }
         }
 
         // 版权信息
         this.ctx.fillStyle = '#888';
         this.ctx.font = '8px "Press Start 2P", monospace';
         this.ctx.fillText('1985 NAMCO', 128, 200);
+
+        // 操作说明
+        this.ctx.fillStyle = '#666';
+        this.ctx.font = '6px "Press Start 2P", monospace';
+        this.ctx.fillText('ARROWS:MOVE  SPACE:SHOOT  P:PAUSE', 128, 220);
     }
 
     renderRoundStart() {
@@ -919,7 +1301,7 @@ export class Game {
                 const py = y * TILE;
 
                 switch (tile) {
-                    case T_BRICK: this.renderBrick(px, py); break;
+                    case T_BRICK: this.renderBrickWithSubBlocks(px, py, x, y); break;
                     case T_STEEL: this.renderSteel(px, py); break;
                     case T_WATER: this.renderWater(px, py); break;
                     case T_FOREST: this.renderForest(px, py); break;
@@ -949,8 +1331,19 @@ export class Game {
             if (this.spriteManager && this.spriteManager.loaded) {
                 this.spriteManager.drawBullet(b.x, b.y, true);
             } else {
+                // 霓虹灯效果：青色光晕 + 拖尾
+                this.ctx.shadowColor = '#00FFFF';
+                this.ctx.shadowBlur = 6;
+                // 拖尾
+                this.ctx.fillStyle = 'rgba(0, 255, 255, 0.5)';
+                if (b.dir === DIR_UP) this.ctx.fillRect(b.x - 2, b.y + 2, 4, 4);
+                else if (b.dir === DIR_DOWN) this.ctx.fillRect(b.x - 2, b.y - 6, 4, 4);
+                else if (b.dir === DIR_LEFT) this.ctx.fillRect(b.x + 2, b.y - 2, 4, 4);
+                else this.ctx.fillRect(b.x - 6, b.y - 2, 4, 4);
+                // 子弹本体
                 this.ctx.fillStyle = '#FFEB3B';
                 this.ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
+                this.ctx.shadowBlur = 0;
             }
         }
 
@@ -959,14 +1352,32 @@ export class Game {
             if (this.spriteManager && this.spriteManager.loaded) {
                 this.spriteManager.drawBullet(b.x, b.y, false);
             } else {
+                // 霓虹灯效果：红色光晕 + 拖尾
+                this.ctx.shadowColor = '#FF0000';
+                this.ctx.shadowBlur = 6;
+                // 拖尾
+                this.ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
+                if (b.dir === DIR_UP) this.ctx.fillRect(b.x - 2, b.y + 2, 4, 4);
+                else if (b.dir === DIR_DOWN) this.ctx.fillRect(b.x - 2, b.y - 6, 4, 4);
+                else if (b.dir === DIR_LEFT) this.ctx.fillRect(b.x + 2, b.y - 2, 4, 4);
+                else this.ctx.fillRect(b.x - 6, b.y - 2, 4, 4);
+                // 子弹本体
                 this.ctx.fillStyle = '#FFF';
                 this.ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
+                this.ctx.shadowBlur = 0;
             }
         }
 
         // 爆炸
         for (const exp of this.explosions) {
             this.renderExplosion(exp);
+        }
+
+        // 霓虹灯效果：全屏闪白
+        if (this.screenFlash > 0) {
+            this.ctx.fillStyle = `rgba(255, 255, 255, ${this.screenFlash / 6 * 0.5})`;
+            this.ctx.fillRect(0, 0, WIDTH, HEIGHT);
+            this.screenFlash--;
         }
 
         // 恢复context，绘制HUD（在最上层）
@@ -979,6 +1390,10 @@ export class Game {
      * 第一行显示：SCORE | HI | ROUND
      */
     renderHUD() {
+        // HUD半透明黑色背景
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        this.ctx.fillRect(0, 0, WIDTH, 40);
+
         const hudY = 8; // 第一行Y位置
 
         // 分数（左侧）
@@ -1010,6 +1425,12 @@ export class Game {
             this.ctx.fillStyle = '#4CAF50';
             this.ctx.fillRect(iconX, livesY - 8, 8, 8);
         }
+
+        // 敌人剩余数量（右侧）
+        this.ctx.textAlign = 'right';
+        this.ctx.fillText('ENEMY', 248, livesY);
+        const enemyRemaining = this.totalEnemies - this.enemiesKilled;
+        this.ctx.fillText(`${enemyRemaining}`, 248, livesY + 12);
     }
 
     // ========== Sprite绘制方法 ==========
@@ -1041,6 +1462,67 @@ export class Game {
     }
 
     renderBrick(x, y)    { this.drawTileSprite(x, y, T_BRICK); }
+
+    /**
+     * 渲染砖墙（带8x8子块状态和闪烁效果）
+     */
+    renderBrickWithSubBlocks(x, y, tileX, tileY) {
+        const brick = this.brickState[tileY][tileX];
+        if (!brick) return;
+
+        // 子块位置偏移: 0=左上, 1=右上, 2=左下, 3=右下
+        const positions = [
+            { sx: 0, sy: 0 },  // 左上
+            { sx: 8, sy: 0 },  // 右上
+            { sx: 0, sy: 8 },  // 左下
+            { sx: 8, sy: 8 }   // 右下
+        ];
+
+        for (let i = 0; i < 4; i++) {
+            if (brick[i] === 0) continue;  // 已消失
+
+            const pos = positions[i];
+            const subX = x + pos.sx;
+            const subY = y + pos.sy;
+
+            if (brick[i] === 2) {
+                // 闪烁状态：白色/反色
+                this.ctx.fillStyle = '#FFF';
+                this.ctx.fillRect(subX, subY, 8, 8);
+            } else {
+                // 正常状态：渲染普通砖块
+                if (this.spriteManager && this.spriteManager.loaded) {
+                    this.spriteManager.drawBrickSubBlock(subX, subY, i);
+                } else {
+                    this._drawBrickSubBlockFallback(subX, subY, i);
+                }
+            }
+        }
+    }
+
+    _drawBrickSubBlockFallback(x, y, subIdx) {
+        // 基础砖块色
+        this.ctx.fillStyle = '#CC6633';
+        this.ctx.fillRect(x, y, 8, 8);
+        this.ctx.fillStyle = '#A0522D';
+        // 砖块纹理
+        if (subIdx === 0 || subIdx === 2) {
+            this.ctx.fillRect(x+1, y+1, 3, 3);
+            this.ctx.fillRect(x+5, y+5, 2, 2);
+        } else {
+            this.ctx.fillRect(x+4, y+1, 3, 3);
+            this.ctx.fillRect(x+1, y+5, 2, 2);
+        }
+        this.ctx.fillStyle = '#5D3A1A';
+        // 砖缝
+        if (subIdx === 0 || subIdx === 1) {
+            this.ctx.fillRect(x, y+7, 8, 1);
+        }
+        if (subIdx === 0 || subIdx === 2) {
+            this.ctx.fillRect(x+7, y, 1, 8);
+        }
+    }
+
     renderSteel(x, y)    { this.drawTileSprite(x, y, T_STEEL); }
     renderWater(x, y)   { this.drawTileSprite(x, y, T_WATER); }
     renderForest(x, y)  { this.drawTileSprite(x, y, T_FOREST); }
@@ -1075,7 +1557,10 @@ export class Game {
         if (this.spriteManager && this.spriteManager.loaded) {
             this.spriteManager.drawPlayerTank(x, y, p.dir, Math.floor(this.frame / 8) % 2);
         } else {
-            this._drawPlayerFallback(x, y, p.dir);
+            // 移动时1px震动效果
+            const isMoving = p.lastX !== p.x || p.lastY !== p.y;
+            const shake = isMoving ? (this.frame % 4 === 1 ? -1 : this.frame % 4 === 3 ? 1 : 0) : 0;
+            this._drawPlayerFallback(x, y + shake, p.dir);
         }
     }
 
@@ -1083,17 +1568,23 @@ export class Game {
         const x = Math.floor(e.x);
         const y = Math.floor(e.y);
 
+        // 红色闪烁状态：1帧正常色+1帧纯红交替
+        const isFlashing = e.isRedFlash && Math.floor(this.frame / 8) % 2 === 0;
+        // 移动时1px震动效果
+        const isMoving = e.moveTimer > 0 && e.moveTimer < 60;
+        const shake = isMoving ? (this.frame % 4 === 1 ? -1 : this.frame % 4 === 3 ? 1 : 0) : 0;
+
         if (this.spriteManager && this.spriteManager.loaded) {
-            this.spriteManager.drawEnemyTank(x, y, e.type, e.dir, Math.floor(this.frame / 8) % 2);
+            this.spriteManager.drawEnemyTank(x, y, e.type, e.dir, Math.floor(this.frame / 8) % 2, isFlashing);
         } else {
-            this._drawEnemyFallback(x, y, e.type, e.dir);
+            this._drawEnemyFallback(x, y + shake, e.type, e.dir, isFlashing);
         }
     }
 
     // ========== Fallback 绘制（当sprite未加载时） ==========
 
     _drawBrickFallback(x, y) {
-        this.ctx.fillStyle = '#8B4513';
+        this.ctx.fillStyle = '#CC6633';
         this.ctx.fillRect(x, y, TILE, TILE);
         this.ctx.fillStyle = '#A0522D';
         this.ctx.fillRect(x+1, y+1, 6, 6);
@@ -1104,11 +1595,21 @@ export class Game {
     }
 
     _drawSteelFallback(x, y) {
-        this.ctx.fillStyle = '#C0C0C0';
+        // 霓虹灯效果：金属反光
+        this.ctx.shadowColor = '#FFFFFF';
+        this.ctx.shadowBlur = 4;
+
+        this.ctx.fillStyle = '#888888';
         this.ctx.fillRect(x, y, TILE, TILE);
-        this.ctx.fillStyle = '#E0E0E0';
+        this.ctx.fillStyle = '#AAAAAA';
         this.ctx.fillRect(x+2, y+2, 5, 5);
         this.ctx.fillRect(x+9, y+9, 5, 5);
+        // 金属高光
+        this.ctx.fillStyle = '#CCCCCC';
+        this.ctx.fillRect(x+3, y+3, 2, 2);
+        this.ctx.fillRect(x+10, y+10, 2, 2);
+
+        this.ctx.shadowBlur = 0;
     }
 
     _drawWaterFallback(x, y) {
@@ -1143,7 +1644,13 @@ export class Game {
             this._drawSteelFallback(x, y);
             return;
         }
-        this.ctx.fillStyle = '#8B4513';
+
+        // 霓虹灯效果：金色脉冲光晕
+        const pulse = 5 + Math.sin(this.frame * 0.1) * 5;
+        this.ctx.shadowColor = '#FFD700';
+        this.ctx.shadowBlur = pulse;
+
+        this.ctx.fillStyle = '#CC6633';
         this.ctx.fillRect(x, y, TILE, TILE);
         this.ctx.fillStyle = '#FFF';
         this.ctx.fillRect(x+2, y+2, 12, 12);
@@ -1155,9 +1662,16 @@ export class Game {
         this.ctx.fillRect(x+7, y-2, 2, 6);
         this.ctx.fillStyle = '#FF0000';
         this.ctx.fillRect(x+9, y-2, 5, 4);
+
+        // 重置光晕
+        this.ctx.shadowBlur = 0;
     }
 
     _drawPlayerFallback(x, y, dir) {
+        // 霓虹灯效果：青色光晕
+        this.ctx.shadowColor = '#00FFFF';
+        this.ctx.shadowBlur = 8;
+
         this.ctx.fillStyle = '#4CAF50';
         if (dir === DIR_UP) {
             this.ctx.fillRect(x+2, y+2, 12, 12);
@@ -1188,12 +1702,22 @@ export class Game {
             this.ctx.fillStyle = '#1B5E20';
             this.ctx.fillRect(x+12, y+6, 8, 4);
         }
+
+        // 重置光晕
+        this.ctx.shadowBlur = 0;
     }
 
-    _drawEnemyFallback(x, y, type, dir) {
+    _drawEnemyFallback(x, y, type, dir, isFlashing) {
         const colors = ['#808080', '#00BFFF', '#32CD32', '#4169E1', '#FF0000'];
+        const glowColors = ['#808080', '#00BFFF', '#32CD32', '#4169E1', '#FF0000'];
         let color = colors[type] || '#808080';
-        if (type === E_RED && Math.floor(this.frame / 8) % 2 === 0) color = '#FF6666';
+        // 红色闪烁状态：1帧正常色+1帧纯红交替
+        if (isFlashing) color = '#FF0000';
+
+        // 霓虹灯效果：对应颜色光晕
+        this.ctx.shadowColor = glowColors[type] || '#808080';
+        this.ctx.shadowBlur = 6;
+
         this.ctx.fillStyle = color;
         this.ctx.fillRect(x+2, y+2, 12, 12);
         this.ctx.fillStyle = '#333';
@@ -1203,35 +1727,78 @@ export class Game {
         else if (dir === DIR_DOWN) this.ctx.fillRect(x+6, y+10, 4, 10);
         else if (dir === DIR_LEFT) this.ctx.fillRect(x-4, y+6, 10, 4);
         else this.ctx.fillRect(x+10, y+6, 10, 4);
+
+        // 重置光晕
+        this.ctx.shadowBlur = 0;
     }
 
     renderExplosion(exp) {
         // 尝试使用sprite绘制爆炸
         if (this.spriteManager && this.spriteManager.loaded) {
-            this.spriteManager.drawExplosion(exp.x, exp.y, exp.frame);
+            this.spriteManager.drawExplosion(exp.x, exp.y, exp.frame, exp.type);
             return;
         }
-        // Fallback: 方形扩展动画
+
+        const isBase = exp.type === 'base';
+        const maxFrames = isBase ? 30 : 20;
+        const scale = isBase ? 2 : 1;  // 基地爆炸更大
         const t = exp.frame;
-        if (t < 4) {
-            const size = 4;
+
+        // 阶段1: 白色闪光核心 (帧1-3)
+        if (t < 3) {
+            const size = 6 * scale * (t === 0 ? 1 : 0.5 + t * 0.2);
             this.ctx.fillStyle = '#FFF';
             this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
-        } else if (t < 8) {
-            const size = 6 + (t - 4) * 2;
+            // 添加闪光粒子
+            for (let i = 0; i < 4; i++) {
+                const angle = (i * 90 + t * 30) * Math.PI / 180;
+                const dist = t * 3 * scale;
+                const px = exp.x + Math.cos(angle) * dist;
+                const py = exp.y + Math.sin(angle) * dist;
+                this.ctx.fillRect(px - 2, py - 2, 4, 4);
+            }
+        }
+        // 阶段2: 橙色核心扩展 + 粒子 (帧4-10)
+        else if (t < 10) {
+            const size = (t - 3) * 3 * scale;
             this.ctx.fillStyle = '#FFA500';
             this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
-        } else if (t < 12) {
-            const size = 14 - (t - 8);
+            // 4个粒子向外飞散
+            for (let i = 0; i < 4; i++) {
+                const angle = (i * 90 + 45) * Math.PI / 180;
+                const dist = (t - 3) * 4 * scale;
+                const px = exp.x + Math.cos(angle) * dist;
+                const py = exp.y + Math.sin(angle) * dist;
+                const pSize = Math.max(2, (10 - t) * scale);
+                this.ctx.fillStyle = '#FFCC00';
+                this.ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
+            }
+        }
+        // 阶段3: 红色外焰 (帧11-16)
+        else if (t < 16) {
+            const size = (16 - t) * 3 * scale;
             this.ctx.fillStyle = '#FF4500';
             this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
-        } else {
-            const alpha = Math.max(0, 1 - (t - 12) / 4);
-            this.ctx.fillStyle = `rgba(255, 100, 0, ${alpha})`;
-            const size = 10 - (t - 12) * 2;
-            if (size > 0) {
-                this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
+            // 粒子继续扩散
+            for (let i = 0; i < 4; i++) {
+                const angle = (i * 90 + 45) * Math.PI / 180;
+                const dist = (t - 3) * 4 * scale;
+                const px = exp.x + Math.cos(angle) * dist;
+                const py = exp.y + Math.sin(angle) * dist;
+                const alpha = (16 - t) / 5;
+                this.ctx.fillStyle = `rgba(255, 69, 0, ${alpha})`;
+                const pSize = Math.max(2, (16 - t) * scale);
+                this.ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
             }
+        }
+        // 阶段4: 灰色烟雾残留 (帧17-20, 基地爆炸到30)
+        else if (t < maxFrames) {
+            const alpha = Math.max(0, (maxFrames - t) / (maxFrames - 16));
+            const size = (isBase ? 24 : 16) * alpha * scale;
+            this.ctx.fillStyle = `rgba(100, 100, 100, ${alpha * 0.5})`;
+            this.ctx.beginPath();
+            this.ctx.arc(exp.x, exp.y, size/2, 0, Math.PI * 2);
+            this.ctx.fill();
         }
     }
 
