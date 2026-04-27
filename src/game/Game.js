@@ -1225,12 +1225,11 @@ export class Game {
         this.ctx.fillStyle = '#B71C1C';
         this.ctx.fillRect(156, 74, 4, 8);
 
-        // 标题
+        // 标题（一行显示）
         this.ctx.fillStyle = '#FFD700';
         this.ctx.font = '16px "Press Start 2P", monospace';
         this.ctx.textAlign = 'center';
-        this.ctx.fillText('BATTLE', 128, 104);
-        this.ctx.fillText('CITY', 128, 120);
+        this.ctx.fillText('BATTLE CITY', 128, 104);
 
         // 菜单选项 (30帧闪烁周期)
         if (this.hasSavedProgress) {
@@ -1264,15 +1263,7 @@ export class Game {
         // 版权信息
         this.ctx.fillStyle = '#888';
         this.ctx.font = '8px "Press Start 2P", monospace';
-        this.ctx.fillText('1985 NAMCO', 128, 200);
-
-        // 操作说明 - 半透明背景 + 更大字体
-        this.ctx.fillStyle = 'rgba(0,0,0,0.5)';
-        this.ctx.fillRect(0, 208, WIDTH, 32);
-        this.ctx.fillStyle = '#AAA';
-        this.ctx.font = '8px "Press Start 2P", monospace';
-        this.ctx.fillText('ARROWS:MOVE  SPACE:SHOOT', 128, 224);
-        this.ctx.fillText('P:PAUSE  R:RESTART', 128, 236);
+        this.ctx.fillText('© 1985 NAMCO', 128, 200);
     }
 
     renderRoundStart() {
