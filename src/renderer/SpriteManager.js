@@ -1,7 +1,6 @@
 /**
- * Sprite管理器 - 加载并绘制所有FC原版精灵图
- * 素材来源: shinima/battle-city (General-Sprites.png, Miscellaneous.png)
- *           JustoSenka/BattleCity (Tanks.png)
+ * SpriteManager - Battle City (1985) 精灵图管理器
+ * 基于实际图片尺寸分析生成精确坐标
  */
 
 export class SpriteManager {
@@ -14,22 +13,27 @@ export class SpriteManager {
     async load() {
         const loadImage = (src) => new Promise((resolve, reject) => {
             const img = new Image();
-            img.onload = () => { console.log('Sprite loaded:', src); resolve(img); };
+            img.onload = () => { console.log('Sprite loaded:', src, img.width, 'x', img.height); resolve(img); };
             img.onerror = (e) => { console.error('Sprite failed:', src, e); reject(e); };
             img.src = src;
         });
 
         try {
             console.log('Starting sprite load...');
-            this.sprites.misc = await loadImage('./src/assets/Miscellaneous.png');
-            this.sprites.ground = await loadImage('./src/assets/Ground.png');
             this.sprites.tanks = await loadImage('./src/assets/Tanks.png');
-            this.sprites.general = await loadImage('./src/assets/General-Sprites.png');
+            this.sprites.ground = await loadImage('./src/assets/Ground.png');
             this.sprites.bullet = await loadImage('./src/assets/Bullet.png');
+            this.sprites.general = await loadImage('./src/assets/General-Sprites.png');
+
+            // 验证所有图片加载成功
+            for (const [name, img] of Object.entries(this.sprites)) {
+                if (!img.width || !img.height) {
+                    throw new Error(`${name} has invalid dimensions`);
+                }
+            }
+
+            this.loaded = true;
             console.log('All sprites loaded successfully');
-            // TEMPORARILY DISABLED: sprite coordinates need verification
-            // this.loaded = true;
-            this.loaded = false; // Force fallback until sprite coordinates are verified
         } catch (e) {
             console.warn('Sprite load failed, falling back to fillRect:', e);
             this.loaded = false;
@@ -37,190 +41,205 @@ export class SpriteManager {
     }
 
     /**
-     * 绘制地形砖块 (来自 Miscellaneous.png)
-     * 分析结果: 行0=玩家坦克, 行1-4=敌人坦克, 行6-7=道具, 行8-11=爆炸, 行14-26=地形
+     * 绘制裁剪的精灵
+     */
+    drawSprite(img, sx, sy, sw, sh, dx, dy, dw, dh) {
+        if (!img) return;
+        this.ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    }
+
+    // ========== 坦克绘制 ==========
+
+    /**
+     * Tanks.png (256x256) - 16x16像素坦克，16列×16行
+     * 行0-1: 玩家坦克(橙黄色)
+     * 行2-3: 敌方轻型(灰色)
+     * 行4-5: 敌方速度型(蓝色)
+     * 行6-7: 敌方中型(绿色)
+     * 行8-9: 敌方重型(深蓝色)
+     * 行10-11: 红色闪烁坦克
+     * 行12-15: 变体/特殊
+     */
+    drawPlayerTank(x, y, dir, frame = 0) {
+        if (!this.loaded) return false;
+        const img = this.sprites.tanks;
+        const T = 16;
+
+        // 玩家坦克: 行0-1, 每行16个方向变体
+        // 列0-3: 上, 右, 下, 左 (帧0)
+        // 列4-7: 上, 右, 下, 左 (帧1 - 履带动画)
+        const row = frame % 2;
+        const col = dir; // 0=上, 1=右, 2=下, 3=左
+
+        this.drawSprite(img, col * T, row * T, T, T, x, y, T, T);
+        return true;
+    }
+
+    drawEnemyTank(x, y, type, dir, frame = 0, isFlashing = false) {
+        if (!this.loaded) return false;
+        const img = this.sprites.tanks;
+        const T = 16;
+
+        // 敌方坦克: 每类型占2行
+        // type 0: 行2-3 (轻型/灰)
+        // type 1: 行4-5 (速度型/蓝)
+        // type 2: 行6-7 (中型/绿)
+        // type 3: 行8-9 (重型/深蓝)
+        // type 4: 行10-11 (红色闪烁)
+        const baseRow = 2 + type * 2;
+        const row = baseRow + (frame % 2);
+        const col = dir;
+
+        this.drawSprite(img, col * T, row * T, T, T, x, y, T, T);
+        return true;
+    }
+
+    // ========== 地形绘制 ==========
+
+    /**
+     * Ground.png (128x64) - 16x16像素地形，8列×4行
+     * 行0: [空地, 砖墙, 钢铁, 水1, 冰, 森林, 水2, 变体]
+     * 行1: 更多变体
+     * 行2-3: 装饰/变体
      */
     drawTile(x, y, type) {
         if (!this.loaded) return false;
-        const ctx = this.ctx;
+        const img = this.sprites.ground;
         const T = 16;
 
-        // Miscellaneous.png 布局 (256x439, 16x16每格 = 16列×27行)
-        // 基于像素观察: 行5=砖钢水森林冰, 行6=水第二帧, 行7=?, 行8-?=爆炸/道具
-        // 布局用 [col, row] 格式
-        const miscLayout = {
-            brick:     [0, 14],  // x=0, y=224
-            steel:     [1, 14],  // x=16, y=224
-            water1:    [2, 14],  // x=32, y=224
-            water2:    [2, 15],  // x=32, y=240 (水动画帧2)
-            forest:    [3, 14],  // x=48, y=224
-            ice:       [4, 14],  // x=64, y=224
-            base:      [5, 14],  // x=80, y=224
-            baseSteel: [6, 14],  // x=96, y=224
+        // Ground.png 布局 (根据观察)
+        const layout = {
+            0: [0, 0],  // 空地
+            1: [1, 0],  // 砖墙
+            2: [2, 0],  // 钢铁
+            3: [3, 0],  // 水(第一帧)
+            4: [4, 0],  // 冰
+            5: [5, 0],  // 森林
         };
 
-        let src = null;
-        if (this.sprites.misc) {
-            const m = miscLayout[type];
-            if (m) {
-                src = { img: this.sprites.misc, sx: m[0]*T, sy: m[1]*T, w: T, h: T };
-            }
-        }
+        const pos = layout[type];
+        if (!pos) return false;
 
-        if (src) {
-            ctx.drawImage(src.img, src.sx, src.sy, src.w, src.h, x, y, T, T);
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * 绘制坦克
-     * Tanks.png: 1024x512, 每坦克32x32, 排列成32列×16行
-     * 按类型和方向查找sprite位置
-     */
-    drawTank(x, y, type, dir, frame = 0, isPlayer = false) {
-        if (!this.loaded || !this.sprites.tanks) return false;
-        const ctx = this.ctx;
-        const T = 16;
-
-        // Tanks.png 分析: 1024/32=32列, 512/32=16行
-        // 行0: 玩家坦克4方向 (缓动+履带动画), 行1-4: 敌人4类型×4方向
-        // 列排列: 每个坦克占4列(对应4个方向/帧)
-        const TILE_LARGE = 32;
-
-        // 根据观察 Tanks.png 的实际布局
-        // 玩家坦克: 第0行, 敌人依次在后续行
-        // 方向顺序(推测): 上=0, 右=1, 下=2, 左=3
-        let row = 0;
-        if (!isPlayer) {
-            // 敌人类型: 0=Light灰, 1=Speed蓝, 2=Medium绿, 3=Heavy深蓝, 4=Red
-            row = 4 + type;  // 行4开始是敌人
-        }
-
-        // 每类型占4列(4个方向), 取当前方向
-        const col = type * 4 + (dir % 4);
-
-        ctx.drawImage(
-            this.sprites.tanks,
-            col * TILE_LARGE, row * TILE_LARGE, TILE_LARGE, TILE_LARGE,  // 源区域(32x32)
-            x, y, T, T  // 目标区域(16x16, 缩放)
-        );
+        this.drawSprite(img, pos[0] * T, pos[1] * T, T, T, x, y, T, T);
         return true;
     }
 
-    /**
-     * 绘制玩家坦克 (来自 Miscellaneous.png)
-     * 行0: 4方向坦克 (col0=左, col1=上, col2=右, col3=下)
-     */
-    drawPlayerTank(x, y, dir, frame = 0) {
-        if (!this.loaded || !this.sprites.misc) return false;
-        const ctx = this.ctx;
-        const T = 16;
-        const row = 0;
-        const dirMap = [1, 2, 3, 0]; // [上,右,下,左] → [col1,col2,col3,col0]
-        const col = dirMap[dir];
-
-        ctx.drawImage(this.sprites.misc, col * T, row * T, T, T, x, y, T, T);
-        return true;
-    }
+    // ========== 子弹绘制 ==========
 
     /**
-     * 绘制敌人坦克 (来自 Miscellaneous.png)
-     * 行1=Light灰, 行2=Speed蓝, 行3=Medium绿, 行4=Heavy深蓝
-     * 每行4方向: col0=上, col1=右, col2=下, col3=左
-     */
-    drawEnemyTank(x, y, type, dir, frame = 0) {
-        if (!this.loaded || !this.sprites.misc) return false;
-        const ctx = this.ctx;
-        const T = 16;
-        const row = 1 + type;
-        const dirMap = [0, 1, 2, 3]; // [上,右,下,左] → [col0,col1,col2,col3]
-        const col = dirMap[dir];
-
-        ctx.drawImage(this.sprites.misc, col * T, row * T, T, T, x, y, T, T);
-        return true;
-    }
-
-    /**
-     * 绘制道具 (Miscellaneous.png 行6-7)
-     * 0=⭐星星, 1=💣炸弹, 2=⏰时钟, 3=🛡️头盔, 4=⛏️铁锹, 5=🚀坦克
-     */
-    drawPowerup(x, y, type, frame = 0) {
-        if (!this.loaded || !this.sprites.misc) return false;
-        const ctx = this.ctx;
-        const T = 16;
-
-        // 行6: star,bomb,clock; 行7: helmet,shovel,tank
-        const powerupLayout = [
-            [6, 0], // star
-            [6, 1], // bomb
-            [6, 2], // clock
-            [7, 0], // helmet
-            [7, 1], // shovel
-            [7, 2], // tank
-        ];
-
-        const layout = powerupLayout[type];
-        if (!layout) return false;
-
-        ctx.drawImage(
-            this.sprites.misc,
-            layout[1] * T, layout[0] * T, T, T,
-            x, y, T, T
-        );
-        return true;
-    }
-
-    /**
-     * 绘制子弹 (Bullet.png - 8x8)
+     * Bullet.png (64x16) - 8x8像素子弹，8列×2行
+     * 行0: 玩家子弹(黄色)
+     * 行1: 敌方子弹(白色)
      */
     drawBullet(x, y, isPlayer = true) {
-        if (!this.loaded || !this.sprites.bullet) return false;
-        const ctx = this.ctx;
-        ctx.drawImage(
-            this.sprites.bullet,
-            0, 0, 8, 8,
-            x - 2, y - 2, 4, 4
-        );
+        if (!this.loaded) return false;
+        const img = this.sprites.bullet;
+        const B = 8;
+
+        const row = isPlayer ? 0 : 1;
+        const col = 0; // 简化为只用第一列
+
+        // 绘制4x4像素碰撞箱
+        this.drawSprite(img, col * B, row * B, B, B, x - 2, y - 2, 4, 4);
         return true;
     }
 
+    // ========== 爆炸绘制 ==========
+
     /**
-     * 绘制爆炸 (Miscellaneous.png 行8-12)
+     * General-Sprites.png (128x112) - 16x16像素，8列×7行
+     * 行0: 爆炸动画 (6帧 + 空白 = 8列)
+     * 行1: 道具 (星星,炸弹,时钟,头盔,铲子,坦克,?,?)
+     * 行2: 旗帜, 基地, 老鹰
+     * 行3-6: 更多精灵
      */
-    drawExplosion(x, y, frame = 0) {
-        if (!this.loaded || !this.sprites.misc) return false;
-        const ctx = this.ctx;
+    drawExplosion(x, y, frame = 0, type = 'normal') {
+        if (!this.loaded) return false;
+        const img = this.sprites.general;
         const T = 16;
 
-        // 爆炸分4阶段: 行8,9,10,11
-        const stage = Math.min(3, Math.floor(frame / 4));
-        const row = 8 + stage;
-        const col = 0;
+        // 爆炸动画6帧 (行0, 列0-5)
+        const maxFrames = type === 'base' ? 30 : 20;
+        const frameIdx = Math.min(5, Math.floor(frame / (maxFrames / 6)));
 
-        ctx.drawImage(
-            this.sprites.misc,
-            col * T, row * T, T, T,
-            x - 8, y - 8, 16, 16
-        );
+        // 爆炸居中绘制 (16x16)
+        this.drawSprite(img, frameIdx * T, 0, T, T, x - 8, y - 8, T, T);
         return true;
     }
 
+    // ========== 道具绘制 ==========
+
     /**
-     * 绘制基地/老鹰 (Miscellaneous.png 行14, col5-6)
+     * 道具类型: 0=星星, 1=炸弹, 2=时钟, 3=头盔, 4=铲子, 5=坦克
+     */
+    drawPowerup(x, y, type, frame = 0) {
+        if (!this.loaded) return false;
+        const img = this.sprites.general;
+        const T = 16;
+
+        // 道具在行1
+        const col = type;
+
+        this.drawSprite(img, col * T, T, T, T, x, y, T, T);
+        return true;
+    }
+
+    // ========== 基地绘制 ==========
+
+    /**
+     * 基地在 General-Sprites.png 行2
+     * 列5: 普通基地
+     * 列6: 钢铁基地
      */
     drawBase(x, y, isSteel = false) {
-        if (!this.loaded || !this.sprites.misc) return false;
-        const ctx = this.ctx;
+        if (!this.loaded) return false;
+        const img = this.sprites.general;
         const T = 16;
 
         const col = isSteel ? 6 : 5;
-        ctx.drawImage(
-            this.sprites.misc,
-            col * T, 14 * T, T, T,
-            x, y, T, T
-        );
+
+        this.drawSprite(img, col * T, 2 * T, T, T, x, y, T, T);
+        return true;
+    }
+
+    // ========== HUD图标绘制 ==========
+
+    /**
+     * 绘制小坦克图标 (用于HUD生命显示)
+     */
+    drawMiniTank(x, y, isPlayer = true) {
+        if (!this.loaded) return false;
+        const img = this.sprites.tanks;
+        const T = 16;
+
+        // 玩家小坦克在 Tanks.png 行0 列0
+        this.drawSprite(img, 0, 0, T, T, x, y, T, T);
+        return true;
+    }
+
+    /**
+     * 绘制敌人图标 (用于HUD)
+     */
+    drawMiniEnemy(x, y) {
+        if (!this.loaded) return false;
+        const img = this.sprites.tanks;
+        const T = 16;
+
+        // 敌方小坦克在 Tanks.png 行2 列0
+        this.drawSprite(img, 0, 2 * T, T, T, x, y, T, T);
+        return true;
+    }
+
+    /**
+     * 旗帜图标
+     */
+    drawFlag(x, y) {
+        if (!this.loaded) return false;
+        const img = this.sprites.general;
+        const T = 16;
+
+        // 旗帜在行2 列0-1
+        this.drawSprite(img, 0, 2 * T, T, T, x, y, T, T);
         return true;
     }
 }

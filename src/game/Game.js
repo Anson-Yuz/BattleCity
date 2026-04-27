@@ -1339,8 +1339,6 @@ export class Game {
         // 玩家子弹
         for (const b of this.playerBullets) {
             if (this.spriteManager && this.spriteManager.loaded) {
-                this.spriteManager.drawBullet(b.x, b.y, true);
-            } else {
                 // 霓虹灯效果：青色光晕 + 拖尾
                 this.ctx.shadowColor = '#00FFFF';
                 this.ctx.shadowBlur = 6;
@@ -1350,7 +1348,17 @@ export class Game {
                 else if (b.dir === DIR_DOWN) this.ctx.fillRect(b.x - 2, b.y - 6, 4, 4);
                 else if (b.dir === DIR_LEFT) this.ctx.fillRect(b.x + 2, b.y - 2, 4, 4);
                 else this.ctx.fillRect(b.x - 6, b.y - 2, 4, 4);
-                // 子弹本体
+                this.spriteManager.drawBullet(b.x, b.y, true);
+                this.ctx.shadowBlur = 0;
+            } else {
+                // Fallback: 霓虹灯效果
+                this.ctx.shadowColor = '#00FFFF';
+                this.ctx.shadowBlur = 6;
+                this.ctx.fillStyle = 'rgba(0, 255, 255, 0.5)';
+                if (b.dir === DIR_UP) this.ctx.fillRect(b.x - 2, b.y + 2, 4, 4);
+                else if (b.dir === DIR_DOWN) this.ctx.fillRect(b.x - 2, b.y - 6, 4, 4);
+                else if (b.dir === DIR_LEFT) this.ctx.fillRect(b.x + 2, b.y - 2, 4, 4);
+                else this.ctx.fillRect(b.x - 6, b.y - 2, 4, 4);
                 this.ctx.fillStyle = '#FFEB3B';
                 this.ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
                 this.ctx.shadowBlur = 0;
@@ -1360,18 +1368,25 @@ export class Game {
         // 敌人子弹
         for (const b of this.enemyBullets) {
             if (this.spriteManager && this.spriteManager.loaded) {
-                this.spriteManager.drawBullet(b.x, b.y, false);
-            } else {
                 // 霓虹灯效果：红色光晕 + 拖尾
                 this.ctx.shadowColor = '#FF0000';
                 this.ctx.shadowBlur = 6;
-                // 拖尾
                 this.ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
                 if (b.dir === DIR_UP) this.ctx.fillRect(b.x - 2, b.y + 2, 4, 4);
                 else if (b.dir === DIR_DOWN) this.ctx.fillRect(b.x - 2, b.y - 6, 4, 4);
                 else if (b.dir === DIR_LEFT) this.ctx.fillRect(b.x + 2, b.y - 2, 4, 4);
                 else this.ctx.fillRect(b.x - 6, b.y - 2, 4, 4);
-                // 子弹本体
+                this.spriteManager.drawBullet(b.x, b.y, false);
+                this.ctx.shadowBlur = 0;
+            } else {
+                // Fallback: 霓虹灯效果
+                this.ctx.shadowColor = '#FF0000';
+                this.ctx.shadowBlur = 6;
+                this.ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
+                if (b.dir === DIR_UP) this.ctx.fillRect(b.x - 2, b.y + 2, 4, 4);
+                else if (b.dir === DIR_DOWN) this.ctx.fillRect(b.x - 2, b.y - 6, 4, 4);
+                else if (b.dir === DIR_LEFT) this.ctx.fillRect(b.x + 2, b.y - 2, 4, 4);
+                else this.ctx.fillRect(b.x - 6, b.y - 2, 4, 4);
                 this.ctx.fillStyle = '#FFF';
                 this.ctx.fillRect(b.x - 2, b.y - 2, 4, 4);
                 this.ctx.shadowBlur = 0;
@@ -1453,16 +1468,32 @@ export class Game {
             return;
         }
 
-        const map = {
-            [T_BRICK]:   'brick',
-            [T_STEEL]:   'steel',
-            [T_WATER]:   (Math.floor(this.frame / 15) % 2 === 0) ? 'water1' : 'water2',
-            [T_FOREST]:  'forest',
-            [T_ICE]:     'ice',
-            [T_BASE]:    this.baseSteel ? 'baseSteel' : 'base',
-        };
-        const key = map[type];
-        if (key) this.spriteManager.drawTile(x, y, key);
+        // 使用精灵图渲染
+        switch (type) {
+            case T_BRICK:
+                this.spriteManager.drawTile(x, y, 1); // Ground.png 列1
+                break;
+            case T_STEEL:
+                // 霓虹灯效果：金属反光
+                this.ctx.shadowColor = '#FFFFFF';
+                this.ctx.shadowBlur = 4;
+                this.spriteManager.drawTile(x, y, 2); // Ground.png 列2
+                this.ctx.shadowBlur = 0;
+                break;
+            case T_WATER:
+                this.spriteManager.drawTile(x, y, 3); // Ground.png 列3
+                break;
+            case T_FOREST:
+                this.spriteManager.drawTile(x, y, 5); // Ground.png 列5
+                break;
+            case T_ICE:
+                this.spriteManager.drawTile(x, y, 4); // Ground.png 列4
+                break;
+            case T_BASE:
+                // 基地使用 General-Sprites.png
+                this.spriteManager.drawBase(x, y, this.baseSteel);
+                break;
+        }
     }
 
     renderBrick(x, y)    { this.drawTileSprite(x, y, T_BRICK); }
@@ -1535,7 +1566,13 @@ export class Game {
 
     renderPowerup(p) {
         const powerupIndex = { star: 0, bomb: 1, clock: 2, helmet: 3, shovel: 4, tank: 5 };
+        const glowColors = { star: '#FFD700', bomb: '#FF0000', clock: '#00FFFF', helmet: '#C0C0C0', shovel: '#8B4513', tank: '#4CAF50' };
         const idx = powerupIndex[p.type];
+
+        // 霓虹灯效果：道具对应颜色光晕
+        this.ctx.shadowColor = glowColors[p.type] || '#FFFFFF';
+        this.ctx.shadowBlur = 6;
+
         if (this.spriteManager && this.spriteManager.loaded && idx !== undefined) {
             this.spriteManager.drawPowerup(p.x, p.y, idx, this.frame);
         } else {
@@ -1544,11 +1581,14 @@ export class Game {
             this.ctx.fillStyle = colors[p.type] || '#FFF';
             this.ctx.fillRect(p.x, p.y, 16, 16);
         }
+
         // 闪烁
         if (Math.floor(this.frame / 10) % 2 === 0) {
             this.ctx.fillStyle = 'rgba(255,255,255,0.4)';
             this.ctx.fillRect(p.x, p.y, 16, 16);
         }
+
+        this.ctx.shadowBlur = 0;
     }
 
     renderPlayer() {
@@ -1558,12 +1598,17 @@ export class Game {
 
         if (this.playerInvincible && Math.floor(this.frame / 5) % 2 === 0) return;
 
+        // 移动时1px震动效果
+        const isMoving = p.lastX !== p.x || p.lastY !== p.y;
+        const shake = isMoving ? (this.frame % 4 === 1 ? -1 : this.frame % 4 === 3 ? 1 : 0) : 0;
+
         if (this.spriteManager && this.spriteManager.loaded) {
-            this.spriteManager.drawPlayerTank(x, y, p.dir, Math.floor(this.frame / 8) % 2);
+            // 霓虹灯效果：金色光晕
+            this.ctx.shadowColor = '#FFD700';
+            this.ctx.shadowBlur = 8;
+            this.spriteManager.drawPlayerTank(x, y + shake, p.dir, Math.floor(this.frame / 8) % 2);
+            this.ctx.shadowBlur = 0;
         } else {
-            // 移动时1px震动效果
-            const isMoving = p.lastX !== p.x || p.lastY !== p.y;
-            const shake = isMoving ? (this.frame % 4 === 1 ? -1 : this.frame % 4 === 3 ? 1 : 0) : 0;
             this._drawPlayerFallback(x, y + shake, p.dir);
         }
     }
@@ -1578,7 +1623,12 @@ export class Game {
         const shake = e.actuallyMoved ? (this.frame % 4 === 1 ? -1 : this.frame % 4 === 3 ? 1 : 0) : 0;
 
         if (this.spriteManager && this.spriteManager.loaded) {
-            this.spriteManager.drawEnemyTank(x, y, e.type, e.dir, Math.floor(this.frame / 8) % 2, isFlashing);
+            // 霓虹灯效果：敌方对应颜色光晕
+            const glowColors = ['#808080', '#00BFFF', '#32CD32', '#4169E1', '#FF0000'];
+            this.ctx.shadowColor = glowColors[e.type] || '#808080';
+            this.ctx.shadowBlur = 6;
+            this.spriteManager.drawEnemyTank(x, y + shake, e.type, e.dir, Math.floor(this.frame / 8) % 2, isFlashing);
+            this.ctx.shadowBlur = 0;
         } else {
             this._drawEnemyFallback(x, y + shake, e.type, e.dir, isFlashing);
         }
@@ -1737,13 +1787,19 @@ export class Game {
     }
 
     renderExplosion(exp) {
+        const isBase = exp.type === 'base';
+
         // 尝试使用sprite绘制爆炸
         if (this.spriteManager && this.spriteManager.loaded) {
+            // 霓虹灯效果：爆炸橙色光晕
+            this.ctx.shadowColor = '#FFA500';
+            this.ctx.shadowBlur = isBase ? 12 : 8;
             this.spriteManager.drawExplosion(exp.x, exp.y, exp.frame, exp.type);
+            this.ctx.shadowBlur = 0;
             return;
         }
 
-        const isBase = exp.type === 'base';
+        const maxFrames = isBase ? 30 : 20;
         const maxFrames = isBase ? 30 : 20;
         const scale = isBase ? 2 : 1;  // 基地爆炸更大
         const t = exp.frame;
