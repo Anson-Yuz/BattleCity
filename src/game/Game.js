@@ -1213,67 +1213,94 @@ export class Game {
     }
 
     renderTitle() {
-        // 原版FC标题画面布局 (256×240)
-        // 坦克图标 Y=80, 居中对齐
-        // BATTLE Y=104, CITY Y=120
-        // PRESS ENTER Y=152 (30帧闪烁周期)
-        // 1985 NAMCO Y=200
+        // 使用精灵图绘制标题画面
+        const sm = this.spriteManager;
 
-        // 玩家坦克（黄色）- 居中偏左
-        this.ctx.fillStyle = '#FFD700';
-        this.ctx.fillRect(88, 80, 16, 16);
-        this.ctx.fillRect(84, 80, 4, 8);
-        this.ctx.fillRect(104, 80, 4, 8);
-        this.ctx.fillStyle = '#DAA520';
-        this.ctx.fillRect(92, 74, 4, 8);
+        if (sm && sm.loaded) {
+            // 使用精灵图绘制
 
-        // 敌方坦克（红色）- 居中偏右
-        this.ctx.fillStyle = '#F44336';
-        this.ctx.fillRect(152, 80, 16, 16);
-        this.ctx.fillRect(148, 80, 4, 8);
-        this.ctx.fillRect(168, 80, 4, 8);
-        this.ctx.fillStyle = '#B71C1C';
-        this.ctx.fillRect(156, 74, 4, 8);
+            // 玩家坦克（黄色）- 居中偏左
+            sm.drawPlayerTank(88, 80, DIR_RIGHT, 0);
 
-        // 标题（一行显示）
-        this.ctx.fillStyle = '#FFD700';
-        this.ctx.font = '16px "Press Start 2P", monospace';
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText('BATTLE CITY', 128, 104);
+            // 敌方坦克（红色）- 居中偏右
+            sm.drawEnemyTank(152, 80, 0, DIR_LEFT, 0);
 
-        // 菜单选项 (30帧闪烁周期)
-        if (this.hasSavedProgress) {
-            // 有存档时显示 NEW GAME / CONTINUE
-            this.ctx.fillStyle = '#FFF';
+            // 标题 "BATTLE CITY" - 使用精灵图或回退
+            this.ctx.fillStyle = '#FFD700';
+            this.ctx.font = '16px "Press Start 2P", monospace';
+            this.ctx.textAlign = 'center';
+            this.ctx.fillText('BATTLE CITY', 128, 104);
+
+            // 1 PLAYER 选项
             this.ctx.font = '8px "Press Start 2P", monospace';
-            if (this.continueSelected) {
-                this.ctx.fillStyle = '#FFD700';
-                this.ctx.fillText('1:NEW GAME', 96, 152);
-                if (Math.floor(this.frame / 30) % 2 === 0) {
-                    this.ctx.fillStyle = '#FFF';
-                    this.ctx.fillText('2:CONTINUE', 160, 152);
-                }
-            } else {
-                if (Math.floor(this.frame / 30) % 2 === 0) {
-                    this.ctx.fillStyle = '#FFF';
-                    this.ctx.fillText('1:NEW GAME', 96, 152);
-                }
-                this.ctx.fillStyle = '#FFD700';
-                this.ctx.fillText('2:CONTINUE', 160, 152);
-            }
-        } else {
-            // 无存档时显示 PRESS ENTER
             if (Math.floor(this.frame / 30) % 2 === 0) {
                 this.ctx.fillStyle = '#FFF';
-                this.ctx.font = '10px "Press Start 2P", monospace';
-                this.ctx.fillText('PRESS ENTER', 128, 152);
+                this.ctx.fillText('1 PLAYER', 128, 144);
             }
-        }
 
-        // 版权信息
-        this.ctx.fillStyle = '#888';
-        this.ctx.font = '8px "Press Start 2P", monospace';
-        this.ctx.fillText('© 1985 NAMCO', 128, 200);
+            // HI-SCORE 显示
+            this.ctx.fillStyle = '#FFF';
+            this.ctx.fillText('HI-SCORE', 128, 170);
+            this.ctx.fillText('20000', 128, 185);
+
+            // SCORE 显示
+            this.ctx.fillText('1-00', 128, 210);
+
+            // 版权信息
+            this.ctx.fillStyle = '#888';
+            this.ctx.font = '6px "Press Start 2P", monospace';
+            this.ctx.fillText('© 1980 1985 NAMCO LTD.', 128, 225);
+
+            // namcot 商标
+            this.ctx.fillStyle = '#666';
+            this.ctx.fillText('namcot', 128, 235);
+
+        } else {
+            // Fallback: 纯色绘制
+
+            // 玩家坦克（黄色）
+            this.ctx.fillStyle = '#FFD700';
+            this.ctx.fillRect(88, 80, 16, 16);
+            this.ctx.fillRect(84, 80, 4, 8);
+            this.ctx.fillRect(104, 80, 4, 8);
+            this.ctx.fillStyle = '#DAA520';
+            this.ctx.fillRect(92, 74, 4, 8);
+
+            // 敌方坦克（红色）
+            this.ctx.fillStyle = '#F44336';
+            this.ctx.fillRect(152, 80, 16, 16);
+            this.ctx.fillRect(148, 80, 4, 8);
+            this.ctx.fillRect(168, 80, 4, 8);
+            this.ctx.fillStyle = '#B71C1C';
+            this.ctx.fillRect(156, 74, 4, 8);
+
+            // 标题
+            this.ctx.fillStyle = '#FFD700';
+            this.ctx.font = '16px "Press Start 2P", monospace';
+            this.ctx.textAlign = 'center';
+            this.ctx.fillText('BATTLE CITY', 128, 104);
+
+            // 1 PLAYER
+            this.ctx.font = '8px "Press Start 2P", monospace';
+            if (Math.floor(this.frame / 30) % 2 === 0) {
+                this.ctx.fillStyle = '#FFF';
+                this.ctx.fillText('1 PLAYER', 128, 144);
+            }
+
+            // HI-SCORE
+            this.ctx.fillStyle = '#FFF';
+            this.ctx.fillText('HI-SCORE', 128, 170);
+            this.ctx.fillText('20000', 128, 185);
+
+            // SCORE
+            this.ctx.fillText('1-00', 128, 210);
+
+            // 版权
+            this.ctx.fillStyle = '#888';
+            this.ctx.font = '6px "Press Start 2P", monospace';
+            this.ctx.fillText('© 1980 1985 NAMCO LTD.', 128, 225);
+            this.ctx.fillText('namcot', 128, 235);
+        }
     }
 
     renderRoundStart() {
