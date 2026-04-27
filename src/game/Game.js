@@ -1260,10 +1260,13 @@ export class Game {
         this.ctx.font = '8px "Press Start 2P", monospace';
         this.ctx.fillText('1985 NAMCO', 128, 200);
 
-        // 操作说明
-        this.ctx.fillStyle = '#666';
-        this.ctx.font = '6px "Press Start 2P", monospace';
-        this.ctx.fillText('ARROWS:MOVE  SPACE:SHOOT  P:PAUSE', 128, 220);
+        // 操作说明 - 半透明背景 + 更大字体
+        this.ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        this.ctx.fillRect(0, 208, WIDTH, 32);
+        this.ctx.fillStyle = '#AAA';
+        this.ctx.font = '8px "Press Start 2P", monospace';
+        this.ctx.fillText('ARROWS:MOVE  SPACE:SHOOT', 128, 224);
+        this.ctx.fillText('P:PAUSE  R:RESTART', 128, 236);
     }
 
     renderRoundStart() {

@@ -24,7 +24,26 @@
 </head>
 <body>
     <!-- 原版FC风格：UI直接绘制在游戏画面上方区域 -->
-    <canvas id="gameCanvas" width="256" height="240" style="width:512px;height:480px;image-rendering:pixelated;image-rendering:crisp-edges;"></canvas>
+    <canvas id="gameCanvas" width="256" height="240"></canvas>
+    <script>
+        // 动态缩放：让256x240自动适配窗口大小
+        function resizeCanvas() {
+            const canvas = document.getElementById('gameCanvas');
+            const windowW = window.innerWidth;
+            const windowH = window.innerHeight;
+            const gameW = 256, gameH = 240;
+
+            // 计算最佳缩放比例（保持像素完美）
+            const scaleX = Math.floor(windowW / gameW);
+            const scaleY = Math.floor(windowH / gameH);
+            const scale = Math.max(1, Math.min(scaleX, scaleY));
+
+            canvas.style.width = (gameW * scale) + 'px';
+            canvas.style.height = (gameH * scale) + 'px';
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+    </script>
     <script type="module" src="src/main.js"></script>
 </body>
 </html>
