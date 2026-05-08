@@ -464,9 +464,9 @@ export class Game {
         let newDir = p.dir;
 
         if (input.up) { dy = -1; newDir = DIR_UP; }
-        if (input.down) { dy = 1; newDir = DIR_DOWN; }
-        if (input.left) { dx = -1; newDir = DIR_LEFT; }
-        if (input.right) { dx = 1; newDir = DIR_RIGHT; }
+        else if (input.down) { dy = 1; newDir = DIR_DOWN; }
+        else if (input.left) { dx = -1; newDir = DIR_LEFT; }
+        else if (input.right) { dx = 1; newDir = DIR_RIGHT; }
 
         if (p.onIce) {
             // 冰面滑动逻辑
@@ -2025,223 +2025,103 @@ export class Game {
         return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
     }
 
+    /**
+     * 渲染爆炸动画 (game-ui-elements.html §08: 4阶段渐进式爆炸)
+     * @param {Object} exp - 爆炸对象 {x, y, frame, type}
+     * type: 'normal' | 'base'
+     */
     renderExplosion(exp) {
-        const isBase = exp.type === 'base';
-        const maxFrames = isBase ? 30 : 20;
-        const scale = isBase ? 2 : 1;
         const t = exp.frame;
+        const isBase = exp.type === 'base';
 
-        // game-ui-elements.html §08: 4阶段渐进式爆炸动画
-        // 阶段1: 白色闪光核心 (帧0-4)
-        if (t < 4) {
-            const progress = t / 4;
-            const radius = (4 + progress * 8) * scale;
+        // game-ui-elements.html: maxFrames = 30 + stage * 10
+        const stage = isBase ? 4 : (exp.type === 'enemy' ? 3 : (exp.type === 'big' ? 2 : 1));
+        const maxFrames = 30 + stage * 10;
+        const progress = t / maxFrames;
+        const alpha = 1 - progress;
 
-            // 径向渐变核心
-            const gradient = this.ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, radius);
-            gradient.addColorStop(0, `rgba(255, 255, 200, ${1 - progress * 0.5})`);
-            gradient.addColorStop(0.4, `rgba(255, 200, 100, ${1 - progress * 0.5})`);
-            gradient.addColorStop(1, `rgba(255, 100, 0, 0)`);
+        // game-ui-elements.html: maxRadius = 15 + stage * 10
+        const maxRadius = 15 + stage * 10;
+        const radius = progress * maxRadius;
 
-            this.ctx.fillStyle = gradient;
-            this.ctx.beginPath();
-            this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
-            this.ctx.fill();
+        // 核心径向渐变 (game-ui-elements.html 配色)
+        const gradient = this.ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, radius);
+        gradient.addColorStop(0, `rgba(255, 255, 200, ${alpha})`);
+        gradient.addColorStop(0.3, `rgba(255, ${200 - stage * 30}, 50, ${alpha})`);
+        gradient.addColorStop(1, `rgba(200, 50, 0, 0)`);
 
-            // 8个闪光粒子向外扩散
-            for (let i = 0; i < 8; i++) {
-                const angle = (i / 8) * Math.PI * 2 + progress * 0.5;
-                const dist = progress * 12 * scale;
-                const px = exp.x + Math.cos(angle) * dist;
-                const py = exp.y + Math.sin(angle) * dist;
-                const pSize = (3 - progress * 2) * scale;
-                this.ctx.fillStyle = `rgba(255, 255, 150, ${1 - progress})`;
-                this.ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
-            }
-        }
-        // 阶段2: 橙色扩展 + 碎片飞散 (帧5-12)
-        else if (t < 12) {
-            const progress = (t - 4) / 8;
-            const radius = (8 + progress * 10) * scale;
+        this.ctx.fillStyle = gradient;
+        this.ctx.beginPath();
+        this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
+        this.ctx.fill();
 
-            // 橙色到红色渐变
-            const gradient = this.ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, radius);
-            gradient.addColorStop(0, `rgba(255, 200, 50, ${1 - progress * 0.3})`);
-            gradient.addColorStop(0.5, `rgba(255, 120, 0, ${1 - progress * 0.5})`);
-            gradient.addColorStop(1, `rgba(200, 50, 0, 0)`);
-
-            this.ctx.fillStyle = gradient;
-            this.ctx.beginPath();
-            this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
-            this.ctx.fill();
-
-            // 方块碎片飞散
-            const numDebris = 6 + Math.floor(progress * 4);
+        // 方块碎片 (game-ui-elements.html: progress < 0.6 时显示)
+        if (progress < 0.6) {
+            const numDebris = 4 + stage * 2;
             for (let i = 0; i < numDebris; i++) {
-                const angle = (i / numDebris) * Math.PI * 2 + progress * 2;
-                const dist = progress * 20 * scale;
+                const angle = (i / numDebris) * Math.PI * 2 + progress * 3;
+                const dist = radius * 0.8;
                 const px = exp.x + Math.cos(angle) * dist;
                 const py = exp.y + Math.sin(angle) * dist;
-                const dSize = (4 - progress * 2) * scale;
-                this.ctx.fillStyle = `rgba(255, ${150 - progress * 80}, 50, ${1 - progress * 0.7})`;
-                this.ctx.fillRect(px - dSize/2, py - dSize/2, dSize, dSize);
+                const size = 4 + (3 - stage) * 2;
+                this.ctx.fillStyle = `rgba(255, ${150 - stage * 30}, 50, ${alpha})`;
+                this.ctx.fillRect(px - size/2, py - size/2, size, size);
             }
-        }
-        // 阶段3: 红色外焰收缩 (帧13-18)
-        else if (t < 18) {
-            const progress = (t - 12) / 6;
-            const radius = (18 - progress * 10) * scale;
-
-            // 红色渐变消失
-            const gradient = this.ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, radius);
-            gradient.addColorStop(0, `rgba(255, 100, 0, ${0.6 - progress * 0.4})`);
-            gradient.addColorStop(0.6, `rgba(200, 50, 0, ${0.4 - progress * 0.3})`);
-            gradient.addColorStop(1, `rgba(150, 0, 0, 0)`);
-
-            this.ctx.fillStyle = gradient;
-            this.ctx.beginPath();
-            this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
-            this.ctx.fill();
-
-            // 残余粒子继续扩散
-            for (let i = 0; i < 4; i++) {
-                const angle = (i / 4) * Math.PI * 2 + 0.5;
-                const dist = (12 + progress * 8) * scale;
-                const px = exp.x + Math.cos(angle) * dist;
-                const py = exp.y + Math.sin(angle) * dist;
-                const pSize = (2 - progress) * scale;
-                if (pSize > 0) {
-                    this.ctx.fillStyle = `rgba(255, 80, 0, ${0.5 - progress * 0.5})`;
-                    this.ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
-                }
-            }
-        }
-        // 阶段4: 灰色烟雾消散 (帧19-30)
-        else if (t < maxFrames) {
-            const progress = (t - 18) / (maxFrames - 18);
-            const alpha = Math.max(0, 0.4 - progress * 0.4);
-            const radius = (8 + progress * 8) * scale;
-
-            // 灰色烟雾
-            const gradient = this.ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, radius);
-            gradient.addColorStop(0, `rgba(120, 120, 120, ${alpha})`);
-            gradient.addColorStop(1, `rgba(80, 80, 80, 0)`);
-
-            this.ctx.fillStyle = gradient;
-            this.ctx.beginPath();
-            this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
-            this.ctx.fill();
         }
     }
 
     /**
      * 渲染击中特效 (game-ui-elements.html §08 Hit Effects)
      * @param {Object} hit - 击中特效对象 {x, y, frame, type, dir}
+     * type: 'brick' | 'steel' | 'water' | 'boundary'
      */
     renderHitEffect(hit) {
         const ctx = this.ctx;
         const t = hit.frame;
-        const maxFrames = 15;
+        const maxFrames = 25;
         const progress = t / maxFrames;
         const alpha = 1 - progress;
 
         ctx.save();
 
         if (hit.type === 'brick') {
-            // 墙壁碎裂效果 - 向外扩散的碎片
+            // game-ui-elements.html hit3: 墙壁碎裂
             const cx = hit.x;
             const cy = hit.y;
 
-            // 中心闪光
-            const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, 10 * (1 - progress * 0.5));
-            gradient.addColorStop(0, `rgba(200, 180, 160, ${alpha * 0.8})`);
-            gradient.addColorStop(1, `rgba(180, 80, 40, 0)`);
-            ctx.fillStyle = gradient;
-            ctx.beginPath();
-            ctx.arc(cx, cy, 10 * (1 - progress * 0.5), 0, Math.PI * 2);
-            ctx.fill();
-
-            // 6个碎块向外飞散
+            // 6个碎块向外飞散，带重力下落
             for (let i = 0; i < 6; i++) {
-                const angle = (i / 6) * Math.PI * 2 + 0.3;
-                const dist = progress * 15 + Math.random() * 3;
-                const px = cx + Math.cos(angle) * dist;
-                const py = cy + Math.sin(angle) * dist + progress * 8;  // 重力下落
-                const pSize = (4 - progress * 2) * (0.8 + Math.random() * 0.4);
-                if (pSize > 0) {
-                    ctx.fillStyle = `rgba(180, 80, 40, ${alpha})`;
-                    ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize * 0.6);
-                }
+                const x = 15 + (i % 3) * 12;
+                const y = 15 + Math.floor(i / 3) * 15;
+                const oy = progress * 15;
+                ctx.fillStyle = `rgba(180, 80, 40, ${alpha})`;
+                ctx.fillRect(x, y + oy, 10, 6);
             }
 
-            // 尘埃粒子
-            for (let i = 0; i < 4; i++) {
-                const angle = (i / 4) * Math.PI * 2 + 0.7;
-                const dist = progress * 10;
-                const px = cx + Math.cos(angle) * dist;
-                const py = cy + Math.sin(angle) * dist;
-                ctx.fillStyle = `rgba(150, 120, 100, ${alpha * 0.5})`;
-                ctx.fillRect(px - 2, py - 2, 3, 3);
-            }
+            // 中心浅色点扩散
+            ctx.fillStyle = `rgba(200, 180, 160, ${alpha * 0.5})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 10 * progress, 0, Math.PI * 2);
+            ctx.fill();
+
         } else if (hit.type === 'steel') {
-            // 钢铁弹开效果 - 圆环冲击波
+            // game-ui-elements.html hit4: 钢铁弹开 - 圆环冲击波
             const cx = hit.x;
             const cy = hit.y;
-
-            // 中心白点
-            ctx.fillStyle = `rgba(255, 255, 200, ${alpha * 0.8})`;
-            ctx.beginPath();
-            ctx.arc(cx, cy, 4 * (1 - progress), 0, Math.PI * 2);
-            ctx.fill();
 
             // 冲击波圆环
             ctx.strokeStyle = `rgba(200, 200, 200, ${alpha})`;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(cx, cy, 6 + progress * 15, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 10 + progress * 15, 0, Math.PI * 2);
             ctx.stroke();
 
-            // 12个金属火花向外飞散
-            for (let i = 0; i < 12; i++) {
-                const angle = (i / 12) * Math.PI * 2 + progress * 2;
-                const dist = progress * 20;
-                const px = cx + Math.cos(angle) * dist;
-                const py = cy + Math.sin(angle) * dist;
-                const pSize = 3 * (1 - progress * 0.5);
-                ctx.fillStyle = `rgba(255, ${150 + Math.random() * 100}, 0, ${alpha})`;
-                ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
-            }
-        } else if (hit.type === 'steel_crack') {
-            // 穿甲裂纹效果 - 放射状裂纹
-            const cx = hit.x;
-            const cy = hit.y;
-
-            // 中心火光
-            const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, 8);
-            gradient.addColorStop(0, `rgba(255, 200, 100, ${alpha})`);
-            gradient.addColorStop(1, `rgba(255, 100, 50, 0)`);
-            ctx.fillStyle = gradient;
+            // 中心灰点
+            ctx.fillStyle = `rgba(100, 100, 100, ${alpha * 0.5})`;
             ctx.beginPath();
-            ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 5, 0, Math.PI * 2);
             ctx.fill();
 
-            // 6条裂纹向外扩展
-            ctx.strokeStyle = `rgba(255, 100, 50, ${alpha})`;
-            ctx.lineWidth = 2;
-            for (let i = 0; i < 6; i++) {
-                const angle = (i / 6) * Math.PI * 2;
-                const len = 8 + progress * 15;
-                ctx.beginPath();
-                ctx.moveTo(cx, cy);
-                ctx.lineTo(cx + Math.cos(angle) * len, cy + Math.sin(angle) * len);
-                ctx.stroke();
-            }
-
-            // 中心热点
-            ctx.fillStyle = `rgba(255, 255, 200, ${alpha})`;
-            ctx.beginPath();
-            ctx.arc(cx, cy, 3, 0, Math.PI * 2);
-            ctx.fill();
         } else if (hit.type === 'water') {
             // 水花效果 - 同心圆波纹
             const cx = hit.x;
@@ -2273,28 +2153,48 @@ export class Game {
                 ctx.fill();
             }
         } else if (hit.type === 'boundary') {
-            // 边界碰撞效果 - 低沉撞击火花
+            // 边界碰撞效果 - game-ui-elements.html hit1: 金属火花
             const cx = hit.x;
             const cy = hit.y;
 
+            // 12个金属火花向外扩散
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12) * Math.PI * 2 + progress * 3;
+                const dist = progress * 25;
+                const x = cx + Math.cos(angle) * dist;
+                const y = cy + Math.sin(angle) * dist;
+                ctx.fillStyle = `rgba(255, ${150 + Math.random() * 100}, 0, ${alpha})`;
+                ctx.fillRect(x - 2, y - 2, 4, 4);
+            }
+
             // 中心白点闪烁
-            ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.9})`;
+            ctx.fillStyle = `rgba(255, 255, 200, ${alpha * 0.8})`;
             ctx.beginPath();
-            ctx.arc(cx, cy, 5 * (1 - progress * 0.7), 0, Math.PI * 2);
+            ctx.arc(cx, cy, 6 * (1 - progress), 0, Math.PI * 2);
             ctx.fill();
 
-            // 4个小型碎片向内弹
-            for (let i = 0; i < 4; i++) {
-                const angle = (i / 4) * Math.PI * 2 + hit.dir * Math.PI / 2;
-                const dist = (1 - progress) * 8;
-                const px = cx + Math.cos(angle) * dist;
-                const py = cy + Math.sin(angle) * dist;
-                const pSize = 3 * (1 - progress);
-                if (pSize > 0) {
-                    ctx.fillStyle = `rgba(200, 200, 200, ${alpha})`;
-                    ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
-                }
+        } else if (hit.type === 'steel_crack') {
+            // game-ui-elements.html hit2: 穿甲裂纹 - 放射状裂纹
+            const cx = hit.x;
+            const cy = hit.y;
+
+            // 6条裂纹向外扩展
+            ctx.strokeStyle = `rgba(255, 100, 50, ${alpha})`;
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                const len = 12 + progress * 15;
+                ctx.lineTo(cx + Math.cos(angle) * len, cy + Math.sin(angle) * len);
+                ctx.stroke();
             }
+
+            // 中心橙色点
+            ctx.fillStyle = `rgba(255, 200, 100, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+            ctx.fill();
         }
 
         ctx.restore();
