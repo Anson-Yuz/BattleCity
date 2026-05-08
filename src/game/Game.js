@@ -595,8 +595,10 @@ export class Game {
             b.x += DX[b.dir] * bulletSpeed;
             b.y += DY[b.dir] * bulletSpeed;
 
-            // 边界碰撞
-            if (b.x < 0 || b.x >= WIDTH || b.y < 0 || b.y >= HEIGHT) {
+            // 边界碰撞（子弹4x4，以中心点b.x/b.y计算）
+            const bulletHalf = 2;
+            if (b.x - bulletHalf < 0 || b.x + bulletHalf > WIDTH ||
+                b.y - bulletHalf < 0 || b.y + bulletHalf > HEIGHT) {
                 // 原版FC：子弹碰边界时有爆炸效果和音效
                 this.addExplosion(b.x, b.y);
                 this.addHitEffect(b.x, b.y, 'boundary', b.dir);
@@ -751,8 +753,10 @@ export class Game {
             b.x += DX[b.dir] * bulletSpeed;
             b.y += DY[b.dir] * bulletSpeed;
 
-            // 边界碰撞
-            if (b.x < 0 || b.x >= WIDTH || b.y < 0 || b.y >= HEIGHT) {
+            // 边界碰撞（子弹4x4，以中心点b.x/b.y计算）
+            const bulletHalf = 2;
+            if (b.x - bulletHalf < 0 || b.x + bulletHalf > WIDTH ||
+                b.y - bulletHalf < 0 || b.y + bulletHalf > HEIGHT) {
                 // 原版FC：子弹碰边界时有爆炸效果和音效
                 this.addExplosion(b.x, b.y);
                 this.addHitEffect(b.x, b.y, 'boundary', b.dir);
@@ -1867,7 +1871,7 @@ export class Game {
     }
 
     _drawPlayerFallback(x, y, dir) {
-        // 使用沙漠沙色 #c19a6b (按 tank-ui-designs-v2.html)
+        // 原版FC 16x16坦克规格
         const color = '#c19a6b';
         const darker = this.shadeColor(color, -30);
         const lighter = this.shadeColor(color, 30);
@@ -1876,94 +1880,84 @@ export class Game {
         this.ctx.translate(cx, cy);
         this.ctx.rotate(dir * Math.PI / 2);
 
-        // 履带部分
+        // 履带部分 - 16x16内
         this.ctx.fillStyle = darker;
-        this.ctx.fillRect(-14, -12, 5, 24);
-        this.ctx.fillRect(9, -12, 5, 24);
+        this.ctx.fillRect(-6, -7, 2, 14);  // 左履带
+        this.ctx.fillRect(4, -7, 2, 14);   // 右履带
 
         // 履带细节
         this.ctx.fillStyle = color;
-        const trackOffset = (this.frame % 4) * 2;
-        for (let i = -2; i <= 2; i++) {
-            this.ctx.fillRect(-13, i * 5 + trackOffset - 2, 3, 3);
-            this.ctx.fillRect(10, i * 5 + trackOffset - 2, 3, 3);
+        const trackOffset = (this.frame % 4) * 1;
+        for (let i = -1; i <= 1; i++) {
+            this.ctx.fillRect(-5, i * 4 + trackOffset - 1, 1, 2);
+            this.ctx.fillRect(5, i * 4 + trackOffset - 1, 1, 2);
         }
 
-        // 车身主体
+        // 车身主体 - 8x8中心
         this.ctx.fillStyle = color;
-        this.ctx.fillRect(-9, -9, 18, 18);
+        this.ctx.fillRect(-4, -4, 8, 8);
         this.ctx.fillStyle = darker;
-        this.ctx.fillRect(-9, -9, 18, 3);
-        this.ctx.fillRect(-9, 6, 18, 3);
+        this.ctx.fillRect(-4, -4, 8, 1);
+        this.ctx.fillRect(-4, 3, 8, 1);
         this.ctx.fillStyle = lighter;
-        this.ctx.fillRect(-7, -7, 14, 2);
+        this.ctx.fillRect(-3, -3, 6, 1);
 
-        // 炮塔底座
+        // 炮塔
         this.ctx.fillStyle = darker;
-        this.ctx.fillRect(-6, -6, 12, 12);
-
-        // 炮管
-        this.ctx.fillStyle = color;
-        this.ctx.fillRect(-2, -16, 4, 12);
-        this.ctx.fillStyle = lighter;
-        this.ctx.fillRect(-2, -16, 4, 2);
-        this.ctx.fillStyle = darker;
-        this.ctx.fillRect(-2, -6, 4, 2);
-
-        // 炮塔舱口
-        this.ctx.fillStyle = lighter;
         this.ctx.fillRect(-3, -3, 6, 6);
+        this.ctx.fillStyle = color;
+        this.ctx.fillRect(-1, -8, 2, 6);  // 炮管
+        this.ctx.fillStyle = lighter;
+        this.ctx.fillRect(-1, -8, 2, 1);
 
         this.ctx.restore();
     }
 
     _drawEnemyFallback(x, y, type, dir, isFlashing) {
-        // 统一使用复古灰 #888888 (按 tank-ui-designs-v2.html)
-        const color = '#888888';
-        const darker = this.shadeColor(color, -30);
-        const lighter = this.shadeColor(color, 30);
+        // 原版FC 16x16坦克规格，根据类型变色
+        const colors = [
+            ['#888888', '#666666', '#aaaaaa'],   // 轻型
+            ['#00BFFF', '#0099cc', '#66ddff'],   // 速度型
+            ['#32CD32', '#228822', '#66ff66'],   // 中型
+            ['#4169E1', '#2a4a8a', '#6699ff'],   // 重型
+            ['#FF4444', '#aa2222', '#ff6666'],   // BOSS
+        ];
+        const [color, darker, lighter] = colors[type] || colors[0];
+        const displayColor = isFlashing ? '#FF4444' : color;
+        const displayDark = isFlashing ? '#aa2222' : darker;
+
         const cx = x + 8, cy = y + 8;
         this.ctx.save();
         this.ctx.translate(cx, cy);
         this.ctx.rotate(dir * Math.PI / 2);
 
-        // 履带部分
-        this.ctx.fillStyle = darker;
-        this.ctx.fillRect(-14, -12, 5, 24);
-        this.ctx.fillRect(9, -12, 5, 24);
+        // 履带部分 - 16x16内
+        this.ctx.fillStyle = displayDark;
+        this.ctx.fillRect(-6, -7, 2, 14);  // 左履带
+        this.ctx.fillRect(4, -7, 2, 14);   // 右履带
 
         // 履带细节
-        this.ctx.fillStyle = color;
-        const trackOffset = (this.frame % 4) * 2;
-        for (let i = -2; i <= 2; i++) {
-            this.ctx.fillRect(-13, i * 5 + trackOffset - 2, 3, 3);
-            this.ctx.fillRect(10, i * 5 + trackOffset - 2, 3, 3);
+        this.ctx.fillStyle = displayColor;
+        const trackOffset = (this.frame % 4) * 1;
+        for (let i = -1; i <= 1; i++) {
+            this.ctx.fillRect(-5, i * 4 + trackOffset - 1, 1, 2);
+            this.ctx.fillRect(5, i * 4 + trackOffset - 1, 1, 2);
         }
 
-        // 车身主体
-        this.ctx.fillStyle = color;
-        this.ctx.fillRect(-9, -9, 18, 18);
-        this.ctx.fillStyle = darker;
-        this.ctx.fillRect(-9, -9, 18, 3);
-        this.ctx.fillRect(-9, 6, 18, 3);
-        this.ctx.fillStyle = lighter;
-        this.ctx.fillRect(-7, -7, 14, 2);
+        // 车身主体 - 8x8中心
+        this.ctx.fillStyle = displayColor;
+        this.ctx.fillRect(-4, -4, 8, 8);
+        this.ctx.fillStyle = displayDark;
+        this.ctx.fillRect(-4, -4, 8, 1);
+        this.ctx.fillRect(-4, 3, 8, 1);
 
-        // 炮塔底座
-        this.ctx.fillStyle = darker;
-        this.ctx.fillRect(-6, -6, 12, 12);
-
-        // 炮管
-        this.ctx.fillStyle = color;
-        this.ctx.fillRect(-2, -16, 4, 12);
-        this.ctx.fillStyle = lighter;
-        this.ctx.fillRect(-2, -16, 4, 2);
-        this.ctx.fillStyle = darker;
-        this.ctx.fillRect(-2, -6, 4, 2);
-
-        // 炮塔舱口
-        this.ctx.fillStyle = lighter;
+        // 炮塔
+        this.ctx.fillStyle = displayDark;
         this.ctx.fillRect(-3, -3, 6, 6);
+        this.ctx.fillStyle = displayColor;
+        this.ctx.fillRect(-1, -8, 2, 6);  // 炮管
+        this.ctx.fillStyle = lighter;
+        this.ctx.fillRect(-1, -8, 2, 1);
 
         this.ctx.restore();
     }

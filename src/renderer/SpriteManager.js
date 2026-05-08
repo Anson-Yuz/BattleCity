@@ -101,35 +101,35 @@ export class SpriteManager {
         ctx.translate(x + 8, y + 8);
         ctx.rotate(dir * Math.PI / 2);
 
-        // 履带
+        // 履带 - 填满左右两侧
         ctx.fillStyle = darker;
-        ctx.fillRect(-7, -6, 3, 12);
-        ctx.fillRect(4, -6, 3, 12);
+        ctx.fillRect(-8, -8, 3, 16);  // 左履带
+        ctx.fillRect(5, -8, 3, 16);   // 右履带
 
         // 履带细节
         ctx.fillStyle = color;
         const trackOffset = (frame % 4) * 1;
-        for (let i = -1; i <= 1; i++) {
-            ctx.fillRect(-6, i * 3 + trackOffset - 1, 2, 2);
-            ctx.fillRect(5, i * 3 + trackOffset - 1, 2, 2);
+        for (let i = -2; i <= 1; i++) {
+            ctx.fillRect(-7, i * 4 + trackOffset, 2, 2);
+            ctx.fillRect(6, i * 4 + trackOffset, 2, 2);
         }
 
-        // 车身
+        // 车身主体 - 10x10中心
         ctx.fillStyle = color;
-        ctx.fillRect(-4, -4, 8, 8);
+        ctx.fillRect(-5, -5, 10, 10);
         ctx.fillStyle = darker;
-        ctx.fillRect(-4, -4, 8, 1);
-        ctx.fillRect(-4, 3, 8, 1);
+        ctx.fillRect(-5, -5, 10, 2);
+        ctx.fillRect(-5, 3, 10, 2);
         ctx.fillStyle = lighter;
-        ctx.fillRect(-3, -3, 6, 1);
+        ctx.fillRect(-4, -4, 8, 2);
 
         // 炮塔
         ctx.fillStyle = darker;
-        ctx.fillRect(-3, -3, 6, 6);
+        ctx.fillRect(-4, -4, 8, 8);
         ctx.fillStyle = color;
-        ctx.fillRect(-1, -8, 2, 6);  // 炮管
+        ctx.fillRect(-2, -8, 4, 6);  // 炮管
         ctx.fillStyle = lighter;
-        ctx.fillRect(-1, -8, 2, 1);  // 炮管高光
+        ctx.fillRect(-2, -8, 4, 1);
 
         ctx.restore();
         return true;
@@ -161,35 +161,35 @@ export class SpriteManager {
         ctx.translate(x + 8, y + 8);
         ctx.rotate(dir * Math.PI / 2);
 
-        // 履带
+        // 履带 - 填满左右两侧
         ctx.fillStyle = displayDark;
-        ctx.fillRect(-7, -6, 3, 12);
-        ctx.fillRect(4, -6, 3, 12);
+        ctx.fillRect(-8, -8, 3, 16);  // 左履带
+        ctx.fillRect(5, -8, 3, 16);   // 右履带
 
         // 履带细节
         ctx.fillStyle = displayColor;
         const trackOffset = (frame % 4) * 1;
-        for (let i = -1; i <= 1; i++) {
-            ctx.fillRect(-6, i * 3 + trackOffset - 1, 2, 2);
-            ctx.fillRect(5, i * 3 + trackOffset - 1, 2, 2);
+        for (let i = -2; i <= 1; i++) {
+            ctx.fillRect(-7, i * 4 + trackOffset, 2, 2);
+            ctx.fillRect(6, i * 4 + trackOffset, 2, 2);
         }
 
-        // 车身
+        // 车身主体 - 10x10中心
         ctx.fillStyle = displayColor;
-        ctx.fillRect(-4, -4, 8, 8);
+        ctx.fillRect(-5, -5, 10, 10);
         ctx.fillStyle = displayDark;
-        ctx.fillRect(-4, -4, 8, 1);
-        ctx.fillRect(-4, 3, 8, 1);
+        ctx.fillRect(-5, -5, 10, 2);
+        ctx.fillRect(-5, 3, 10, 2);
         ctx.fillStyle = lightColor;
-        ctx.fillRect(-3, -3, 6, 1);
+        ctx.fillRect(-4, -4, 8, 2);
 
         // 炮塔
         ctx.fillStyle = displayDark;
-        ctx.fillRect(-3, -3, 6, 6);
+        ctx.fillRect(-4, -4, 8, 8);
         ctx.fillStyle = displayColor;
-        ctx.fillRect(-1, -8, 2, 6);  // 炮管
+        ctx.fillRect(-2, -8, 4, 6);  // 炮管
         ctx.fillStyle = lightColor;
-        ctx.fillRect(-1, -8, 2, 1);  // 炮管高光
+        ctx.fillRect(-2, -8, 4, 1);  // 炮管高光
 
         ctx.restore();
         return true;
