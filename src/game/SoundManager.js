@@ -489,26 +489,66 @@ export class SoundManager {
     }
 
     /**
-     * 播放开始游戏音效 (原版FC: 上行音阶)
-     * C4→E4→G4→C5 急促
+     * 播放开始界面BGM
+     * 柔和的循环旋律
      */
-    playStart() {
-        const notes = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5
-        notes.forEach((freq, i) => {
-            setTimeout(() => {
-                this.createSquareOsc(freq, 0.25, 0.1);
-            }, i * 100);
-        });
-        // 原版BGM循环: 500ms后重新播放
+    playTitleBgm() {
+        if (this.bgmPlaying) return;
         this.stopBgm();
-        this.bgmTimer = setInterval(() => {
-            notes.forEach((freq, i) => {
-                setTimeout(() => {
-                    this.createSquareOsc(freq, 0.25, 0.1);
-                }, i * 100);
-            });
-        }, 500);
         this.bgmPlaying = true;
+
+        const ctx = this.getCtx();
+        if (!ctx) return;
+
+        // 标题BGM旋律 - 舒缓循环
+        const titleMelody = [
+            [392.00, 400], [440.00, 400], [493.88, 400], [523.25, 400],  // G4 A4 B4 C5
+            [587.33, 400], [523.25, 400], [493.88, 400], [440.00, 400],  // D5 C5 B4 A4
+            [392.00, 400], [349.23, 400], [329.63, 400], [293.66, 400],  // G4 F4 E4 D4
+            [329.63, 400], [392.00, 400], [440.00, 400], [392.00, 800],  // E4 G4 A4 G4
+        ];
+
+        let index = 0;
+
+        const playNote = () => {
+            if (!this.bgmPlaying) return;
+
+            const [freq, duration] = titleMelody[index];
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const filter = ctx.createBiquadFilter();
+
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+
+            filter.type = 'lowpass';
+            filter.frequency.value = 1500;
+
+            const now = ctx.currentTime;
+            gain.gain.setValueAtTime(0.12 * this.masterVolume, now);
+            gain.gain.setValueAtTime(0.12 * this.masterVolume, now + duration/1000 * 0.7);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration/1000);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration/1000);
+
+            index = (index + 1) % titleMelody.length;
+        };
+
+        // 播放标题BGM
+        const timer = setInterval(() => {
+            if (!this.bgmPlaying) {
+                clearInterval(timer);
+                return;
+            }
+            playNote();
+        }, 400);
+
+        this.bgmTimer = timer;
     }
 
     /**
