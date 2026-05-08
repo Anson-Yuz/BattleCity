@@ -158,7 +158,7 @@ export class Game {
         this.enemiesKilled = 0;
         this.totalEnemies = 20;
         this.enemiesPerWave = 4;
-        this.waveInterval = 1800;   // 1800帧 (30秒，原版FC波次间隔)
+        this.waveInterval = 300;   // 300帧 (5秒，原版FC波次间隔)
         this.spawnTimer = 0;
         this.lastWaveSpawned = 0;
 
@@ -649,11 +649,66 @@ export class Game {
                 const tile = this.map[ty][tx];
 
                 if (tile === T_BRICK) {
-                    this.hitBrickSubBlock(tx, ty, hitX, hitY, b.pierce ? 2 : 1);
-                    this.addExplosion(hitX, hitY);
-                    this.addHitEffect(hitX, hitY, 'brick', b.dir);
-                    this.sound.playHit();
-                    hitWall = true;
+                    // 检查子弹4x4碰撞箱范围内是否有可破坏的子块
+                    const brick = this.brickState[ty][tx];
+                    let destroyed = 0;
+                    if (brick) {
+                        // 检查4x4碰撞箱覆盖的所有可能子块
+                        // 子弹范围: 左上(hitX-2, hitY-2) 到 右下(hitX+2, hitY+2)
+                        const bulletLeft = hitX - 2;
+                        const bulletTop = hitY - 2;
+                        const bulletRight = hitX + 2;
+                        const bulletBottom = hitY + 2;
+
+                        const tileLeft = tx * TILE;
+                        const tileTop = ty * TILE;
+                        const tileRight = tileLeft + TILE;
+                        const tileBottom = tileTop + TILE;
+
+                        // 检查4个角是否落在不同子块区域
+                        const corners = [
+                            { x: bulletLeft, y: bulletTop },     // 左上
+                            { x: bulletRight, y: bulletTop },    // 右上
+                            { x: bulletLeft, y: bulletBottom },  // 左下
+                            { x: bulletRight, y: bulletBottom }  // 右下
+                        ];
+
+                        for (const corner of corners) {
+                            if (corner.x < tileLeft || corner.x >= tileRight ||
+                                corner.y < tileTop || corner.y >= tileBottom) {
+                                continue; // 不在此瓦片内
+                            }
+                            const localX = corner.x - tileLeft;
+                            const localY = corner.y - tileTop;
+                            const subIdx = (localY < 8 ? 0 : 2) + (localX >= 8 ? 1 : 0);
+                            if (brick[subIdx] === 1) {
+                                // 找到可破坏的子块，破坏它
+                                destroyed = this.hitBrickSubBlock(tx, ty, corner.x, corner.y, b.pierce ? 2 : 1);
+                                break;
+                            }
+                        }
+
+                        // 如果角落都没找到可破坏的子块，尝试子弹中心点
+                        if (destroyed === 0) {
+                            destroyed = this.hitBrickSubBlock(tx, ty, hitX, hitY, b.pierce ? 2 : 1);
+                        }
+                    }
+
+                    // 只有实际破坏了子块才触发爆炸和音效
+                    if (destroyed > 0) {
+                        this.addExplosion(hitX, hitY);
+                        this.addHitEffect(hitX, hitY, 'brick', b.dir);
+                        this.sound.playHit();
+                        hitWall = true;
+                    } else {
+                        // 子弹击中已破损的砖墙但未造成破坏
+                        // 穿透子弹继续飞行，非穿透子弹消失但有基本反馈
+                        if (!b.pierce) {
+                            this.addExplosion(hitX, hitY);
+                            this.addHitEffect(hitX, hitY, 'brick', b.dir);
+                        }
+                        hitWall = !b.pierce; // 穿透子弹继续飞
+                    }
                     break;
                 }
 
@@ -698,27 +753,29 @@ export class Game {
             const enemyTileX = Math.floor((e.x + 8) / TILE);
             const enemyTileY = Math.floor((e.y + 8) / TILE);
             e.onIce = (this.map[enemyTileY] && this.map[enemyTileY][enemyTileX] === T_ICE);
-            e.actuallyMoved = false;  // 重置移动标记
+            e.actuallyMoved = false;
 
-            // AI移动
+            // AI移动 - 原版FC简单随机AI
             if (!e.onIce) {
-                // 非冰面，正常随机移动
+                // 非冰面：随机移动定时器
                 e.moveTimer++;
-                if (e.moveTimer > 60) {
+                // 原版FC：方向随机变化（不是每帧都变，而是累计概率）
+                if (e.moveTimer > 30 + Math.random() * 60) {  // 0.5-1.5秒随机
                     e.moveTimer = 0;
                     e.dir = Math.floor(Math.random() * 4);
                 }
-                e.slideDir = -1;  // 清除滑动状态
+                e.slideDir = -1;
             } else if (e.slideDir === -1) {
-                // 在冰面上且没有滑动方向，随机选择一个方向开始滑动
+                // 冰面上随机滑动
                 e.slideDir = Math.floor(Math.random() * 4);
             }
 
-            // 移动间隔控制（原版FC节奏）
+            // 移动间隔控制 - 减慢移动速度让AI更笨拙
             e.moveInterval = (e.moveInterval || 0) + 1;
-            const moveThreshold = Math.max(2, 3 - ENEMY_DATA[e.type].speed);  // 速度越快，间隔越短
+            // 原版FC敌人移动较慢，这里统一延长间隔
+            const moveThreshold = 4;  // 每4帧移动一次（更慢更笨拙）
             if (e.moveInterval < moveThreshold) {
-                continue;  // 跳过本次移动
+                continue;
             }
             e.moveInterval = 0;
 
@@ -731,32 +788,31 @@ export class Game {
             if (!this.collidesMap(newX, newY, 12, 12)) {
                 e.x = newX;
                 e.y = newY;
-                e.actuallyMoved = true;  // 标记实际移动了
+                e.actuallyMoved = true;
                 if (e.onIce) {
-                    e.dir = e.slideDir;  // 滑动时保持滑动方向
-                    // 检查滑动后是否还在冰面上
+                    e.dir = e.slideDir;
                     const newTileX = Math.floor((e.x + 8) / TILE);
                     const newTileY = Math.floor((e.y + 8) / TILE);
                     if (this.map[newTileY][newTileX] !== T_ICE) {
-                        e.slideDir = -1;  // 离开冰面，停止滑动
+                        e.slideDir = -1;
                     }
                 }
             } else {
-                // 撞墙时不换方向，保持当前方向
-                // 等待 moveTimer > 60 时统一换方向（原版FC行为）
-                // 冰面上 slideDir 保持，等碰撞解决
+                // 撞墙后立即随机换方向（不要等timer，让AI更笨拙）
+                e.dir = Math.floor(Math.random() * 4);
             }
 
             // 边界
             e.x = Math.max(TILE, Math.min(e.x, (GRID_W - 2) * TILE));
             e.y = Math.max(TILE, Math.min(e.y, (GRID_H - 2) * TILE));
 
-            // 射击 (降低频率让玩家更轻松)
+            // 射击 - 降低频率，更笨拙的AI不会频繁开枪
             e.shootTimer--;
             if (e.shootTimer <= 0 && this.enemyBullets.length < this.maxEnemyBullets) {
-                if (Math.random() < 0.05) {  // 原版FC约5%射击概率
+                // 原版FC射击概率很低
+                if (Math.random() < 0.03) {  // 3%射击概率（降低）
                     this.enemyShoot(e);
-                    e.shootTimer = 60;
+                    e.shootTimer = 90 + Math.random() * 60;  // 1.5-2.5秒冷却
                 }
             }
 
@@ -768,11 +824,10 @@ export class Game {
                 this.enemiesKilled++;
                 this.sound.playExplosion();
 
-                // 红色闪烁坦克100%掉落道具（6种均等概率）
                 if (e.isRedFlash) {
-                    this.spawnPowerup(e.x, e.y, true);  // 强制掉落
+                    this.spawnPowerup(e.x, e.y, true);
                 } else if (Math.random() < 0.05) {
-                    this.spawnPowerup(e.x, e.y, false);  // 5%概率掉落
+                    this.spawnPowerup(e.x, e.y, false);
                 }
             }
         }
@@ -839,11 +894,57 @@ export class Game {
                     const tile = this.map[ty][tx];
 
                     if (tile === T_BRICK) {
-                        this.hitBrickSubBlock(tx, ty, hitX, hitY, 1);
-                        this.addExplosion(hitX, hitY);
-                        this.addHitEffect(hitX, hitY, 'brick', b.dir);
-                        this.sound.playHit();
-                        hitWall = true;
+                        // 检查子弹4x4碰撞箱范围内是否有可破坏的子块
+                        const brick = this.brickState[ty][tx];
+                        let destroyed = 0;
+                        if (brick) {
+                            const bulletLeft = hitX - 2;
+                            const bulletTop = hitY - 2;
+                            const bulletRight = hitX + 2;
+                            const bulletBottom = hitY + 2;
+
+                            const tileLeft = tx * TILE;
+                            const tileTop = ty * TILE;
+                            const tileRight = tileLeft + TILE;
+                            const tileBottom = tileTop + TILE;
+
+                            const corners = [
+                                { x: bulletLeft, y: bulletTop },
+                                { x: bulletRight, y: bulletTop },
+                                { x: bulletLeft, y: bulletBottom },
+                                { x: bulletRight, y: bulletBottom }
+                            ];
+
+                            for (const corner of corners) {
+                                if (corner.x < tileLeft || corner.x >= tileRight ||
+                                    corner.y < tileTop || corner.y >= tileBottom) {
+                                    continue;
+                                }
+                                const localX = corner.x - tileLeft;
+                                const localY = corner.y - tileTop;
+                                const subIdx = (localY < 8 ? 0 : 2) + (localX >= 8 ? 1 : 0);
+                                if (brick[subIdx] === 1) {
+                                    destroyed = this.hitBrickSubBlock(tx, ty, corner.x, corner.y, 1);
+                                    break;
+                                }
+                            }
+
+                            if (destroyed === 0) {
+                                destroyed = this.hitBrickSubBlock(tx, ty, hitX, hitY, 1);
+                            }
+                        }
+
+                        if (destroyed > 0) {
+                            this.addExplosion(hitX, hitY);
+                            this.addHitEffect(hitX, hitY, 'brick', b.dir);
+                            this.sound.playHit();
+                            hitWall = true;
+                        } else {
+                            // 子弹击中已破损的砖墙但未造成破坏，仍有反馈
+                            this.addExplosion(hitX, hitY);
+                            this.addHitEffect(hitX, hitY, 'brick', b.dir);
+                            hitWall = true;
+                        }
                         break;
                     }
 
@@ -851,11 +952,6 @@ export class Game {
                         this.addExplosion(hitX, hitY);
                         this.addHitEffect(hitX, hitY, 'steel', b.dir);
                         this.sound.playBulletHitSteel();
-                        hitWall = true;
-                        break;
-                    }
-
-                    if (tile === T_BRICK) {
                         hitWall = true;
                         break;
                     }
