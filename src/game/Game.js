@@ -1783,26 +1783,38 @@ export class Game {
     }
 
     _drawBrickSubBlockFallback(x, y, subIdx) {
-        // 基础砖块色
-        this.ctx.fillStyle = '#CC6633';
+        // game-ui-elements.html: 砖墙子块 (8x8)
+        // 砖块底层
+        this.ctx.fillStyle = '#5c3a21';
         this.ctx.fillRect(x, y, 8, 8);
-        this.ctx.fillStyle = '#A0522D';
-        // 砖块纹理
-        if (subIdx === 0 || subIdx === 2) {
-            this.ctx.fillRect(x+1, y+1, 3, 3);
-            this.ctx.fillRect(x+5, y+5, 2, 2);
-        } else {
-            this.ctx.fillRect(x+4, y+1, 3, 3);
-            this.ctx.fillRect(x+1, y+5, 2, 2);
+
+        // 砖块尺寸 - 适配8x8
+        const brickW = 7;
+        const brickH = 3;
+        const mortarW = 1;
+
+        // 绘制砖块 - 2行1列填满8x8
+        for (let row = 0; row < 2; row++) {
+            const offset = (row % 2) * (brickW / 2);
+            const bx = x + offset;
+            const by = y + row * (brickH + mortarW) + 1;
+
+            // 砖块主体渐变
+            const gradient = this.ctx.createLinearGradient(bx, by, bx, by + brickH);
+            gradient.addColorStop(0, '#8B5A2B');
+            gradient.addColorStop(0.5, '#6B4423');
+            gradient.addColorStop(1, '#5D3A1A');
+            this.ctx.fillStyle = gradient;
+            this.ctx.fillRect(bx, by, brickW, brickH);
+
+            // 砖块纹理
+            this.ctx.fillStyle = 'rgba(0,0,0,0.15)';
+            this.ctx.fillRect(bx + 1, by + 1, brickW - 2, 1);
         }
-        this.ctx.fillStyle = '#5D3A1A';
-        // 砖缝
-        if (subIdx === 0 || subIdx === 1) {
-            this.ctx.fillRect(x, y+7, 8, 1);
-        }
-        if (subIdx === 0 || subIdx === 2) {
-            this.ctx.fillRect(x+7, y, 1, 8);
-        }
+
+        // 灰缝 (横向)
+        this.ctx.fillStyle = '#3d2817';
+        this.ctx.fillRect(x, y + 7, 8, 1);
     }
 
     renderSteel(x, y)    { this.drawTileSprite(x, y, T_STEEL); }
@@ -1884,58 +1896,241 @@ export class Game {
     // ========== Fallback 绘制（当sprite未加载时） ==========
 
     _drawBrickFallback(x, y) {
-        this.ctx.fillStyle = '#CC6633';
+        // game-ui-elements.html: 砖墙底层
+        this.ctx.fillStyle = '#5c3a21';
         this.ctx.fillRect(x, y, TILE, TILE);
-        this.ctx.fillStyle = '#A0522D';
-        this.ctx.fillRect(x+1, y+1, 6, 6);
-        this.ctx.fillRect(x+9, y+9, 6, 6);
-        this.ctx.fillStyle = '#5D3A1A';
-        this.ctx.fillRect(x+8, y, 1, TILE);
-        this.ctx.fillRect(x, y+8, TILE, 1);
+
+        // 砖块尺寸 - 适配16x16 (2x2 sub-blocks per brick)
+        const brickW = 7;
+        const brickH = 3;
+        const mortarW = 1;
+
+        // 绘制砖块 - 2行2列填满16x16
+        for (let row = 0; row < 2; row++) {
+            const offset = (row % 2) * (brickW / 2);
+            for (let col = -1; col < 2; col++) {
+                const bx = x + col * (brickW + mortarW) + offset + 1;
+                const by = y + row * (brickH + mortarW) + 1;
+
+                // 砖块主体渐变
+                const gradient = this.ctx.createLinearGradient(bx, by, bx, by + brickH);
+                gradient.addColorStop(0, '#8B5A2B');
+                gradient.addColorStop(0.5, '#6B4423');
+                gradient.addColorStop(1, '#5D3A1A');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(bx, by, brickW, brickH);
+
+                // 砖块纹理
+                this.ctx.fillStyle = 'rgba(0,0,0,0.15)';
+                this.ctx.fillRect(bx + 1, by + 1, brickW - 2, 1);
+            }
+        }
+
+        // 灰缝
+        this.ctx.fillStyle = '#3d2817';
+        this.ctx.fillRect(x, y + 7, TILE, 1);
+        this.ctx.fillRect(x + 7, y, 1, TILE);
     }
 
     _drawSteelFallback(x, y) {
-        // 霓虹灯效果：金属反光
-        this.ctx.shadowColor = '#FFFFFF';
-        this.ctx.shadowBlur = 4;
-
-        this.ctx.fillStyle = '#888888';
+        // game-ui-elements.html: 钢铁墙底层渐变
+        const bgGradient = this.ctx.createLinearGradient(x, y, x + TILE, y + TILE);
+        bgGradient.addColorStop(0, '#3a3a3a');
+        bgGradient.addColorStop(0.3, '#4a4a4a');
+        bgGradient.addColorStop(0.5, '#5a5a5a');
+        bgGradient.addColorStop(0.7, '#4a4a4a');
+        bgGradient.addColorStop(1, '#3a3a3a');
+        this.ctx.fillStyle = bgGradient;
         this.ctx.fillRect(x, y, TILE, TILE);
-        this.ctx.fillStyle = '#AAAAAA';
-        this.ctx.fillRect(x+2, y+2, 5, 5);
-        this.ctx.fillRect(x+9, y+9, 5, 5);
-        // 金属高光
-        this.ctx.fillStyle = '#CCCCCC';
-        this.ctx.fillRect(x+3, y+3, 2, 2);
-        this.ctx.fillRect(x+10, y+10, 2, 2);
 
-        this.ctx.shadowBlur = 0;
+        // 钢铁板块 - 4块填满16x16
+        const plateW = 6;
+        const plateH = 6;
+
+        // 绘制4个钢铁板块
+        this._drawSteelPlateFallback(x + 1, y + 1, plateW, plateH);
+        this._drawSteelPlateFallback(x + 9, y + 1, plateW, plateH);
+        this._drawSteelPlateFallback(x + 1, y + 9, plateW, plateH);
+        this._drawSteelPlateFallback(x + 9, y + 9, plateW, plateH);
+
+        // 接缝
+        this.ctx.fillStyle = '#222';
+        this.ctx.fillRect(x + 7, y, 1, TILE);
+        this.ctx.fillRect(x, y + 7, TILE, 1);
+
+        // 防滑纹理
+        this.ctx.fillStyle = 'rgba(100,100,100,0.3)';
+        for (let sx = 2; sx < 7; sx += 2) {
+            for (let sy = 2; sy < 7; sy += 2) {
+                this.ctx.fillRect(x + sx, y + sy, 1, 1);
+            }
+        }
+        for (let sx = 10; sx < 15; sx += 2) {
+            for (let sy = 2; sy < 7; sy += 2) {
+                this.ctx.fillRect(x + sx, y + sy, 1, 1);
+            }
+        }
+        for (let sx = 2; sx < 7; sx += 2) {
+            for (let sy = 10; sy < 15; sy += 2) {
+                this.ctx.fillRect(x + sx, y + sy, 1, 1);
+            }
+        }
+        for (let sx = 10; sx < 15; sx += 2) {
+            for (let sy = 10; sy < 15; sy += 2) {
+                this.ctx.fillRect(x + sx, y + sy, 1, 1);
+            }
+        }
+    }
+
+    _drawSteelPlateFallback(x, y, w, h) {
+        // 板块主体渐变
+        const gradient = this.ctx.createLinearGradient(x, y, x + w, y + h);
+        gradient.addColorStop(0, '#707070');
+        gradient.addColorStop(0.2, '#909090');
+        gradient.addColorStop(0.4, '#606060');
+        gradient.addColorStop(0.6, '#505050');
+        gradient.addColorStop(0.8, '#606060');
+        gradient.addColorStop(1, '#404040');
+        this.ctx.fillStyle = gradient;
+        this.ctx.fillRect(x, y, w, h);
+
+        // 斜面高光
+        this.ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        this.ctx.fillRect(x, y, w, 1);
+        this.ctx.fillRect(x, y, 1, h);
+
+        // 斜面阴影
+        this.ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        this.ctx.fillRect(x, y + h - 1, w, 1);
+        this.ctx.fillRect(x + w - 1, y, 1, h);
+
+        // 铆钉
+        this.ctx.fillStyle = '#888';
+        this.ctx.beginPath();
+        this.ctx.arc(x + 1.5, y + 1.5, 1, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(x + w - 1.5, y + 1.5, 1, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(x + 1.5, y + h - 1.5, 1, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(x + w - 1.5, y + h - 1.5, 1, 0, Math.PI * 2);
+        this.ctx.fill();
     }
 
     _drawWaterFallback(x, y) {
-        this.ctx.fillStyle = '#1E90FF';
+        // game-ui-elements.html: 真实感水面动画
+        // 底层深蓝
+        this.ctx.fillStyle = '#1a5f8a';
         this.ctx.fillRect(x, y, TILE, TILE);
-        this.ctx.fillStyle = '#4169E1';
-        const offset = Math.sin(this.frame * 0.1 + x * 0.1) * 2;
-        this.ctx.fillRect(x+3, y+5+offset, 8, 2);
-        this.ctx.fillRect(x+6, y+10+offset, 8, 2);
+
+        // 波浪层1
+        const offset1 = Math.sin(this.frame * 0.08 + x * 0.3) * 2;
+        this.ctx.fillStyle = 'rgba(30, 144, 255, 0.6)';
+        this.ctx.beginPath();
+        this.ctx.moveTo(x, y + 4);
+        for (let wx = 0; wx <= TILE; wx += 2) {
+            const wy = y + 4 + Math.sin((wx + this.frame * 2) * 0.4) * 2 + offset1;
+            this.ctx.lineTo(x + wx, wy);
+        }
+        this.ctx.lineTo(x + TILE, y + TILE);
+        this.ctx.lineTo(x, y + TILE);
+        this.ctx.closePath();
+        this.ctx.fill();
+
+        // 波浪层2
+        const offset2 = Math.sin(this.frame * 0.06 + x * 0.2 + 1) * 1.5;
+        this.ctx.fillStyle = 'rgba(0, 191, 255, 0.5)';
+        this.ctx.beginPath();
+        this.ctx.moveTo(x, y + 8);
+        for (let wx = 0; wx <= TILE; wx += 2) {
+            const wy = y + 8 + Math.sin((wx + this.frame * 1.5 + 5) * 0.5) * 1.5 + offset2;
+            this.ctx.lineTo(x + wx, wy);
+        }
+        this.ctx.lineTo(x + TILE, y + TILE);
+        this.ctx.lineTo(x, y + TILE);
+        this.ctx.closePath();
+        this.ctx.fill();
     }
 
     _drawForestFallback(x, y) {
-        this.ctx.fillStyle = '#228B22';
+        // game-ui-elements.html: 真实感森林草地
+        // 底层深绿
+        this.ctx.fillStyle = '#0d3d0d';
         this.ctx.fillRect(x, y, TILE, TILE);
-        this.ctx.fillStyle = '#32CD32';
-        this.ctx.fillRect(x+3, y+8, 2, 8);
-        this.ctx.fillRect(x+7, y+6, 2, 10);
-        this.ctx.fillRect(x+11, y+8, 2, 8);
+
+        // 草叶层
+        const sway = Math.sin(this.frame * 0.03) * 1;
+        this.ctx.fillStyle = '#228B22';
+
+        // 绘制简单草叶
+        const grassPositions = [
+            { gx: 3, gy: 14, height: 6 },
+            { gx: 6, gy: 14, height: 8 },
+            { gx: 9, gy: 14, height: 7 },
+            { gx: 12, gy: 14, height: 5 },
+            { gx: 5, gy: 8, height: 6 },
+            { gx: 10, gy: 8, height: 7 }
+        ];
+
+        for (const g of grassPositions) {
+            const gx = x + g.gx + sway;
+            const gy = y + g.gy;
+            // 草叶
+            this.ctx.beginPath();
+            this.ctx.moveTo(gx, gy);
+            this.ctx.quadraticCurveTo(gx + sway * 0.5, gy - g.height / 2, gx + sway * 1.5, gy - g.height);
+            this.ctx.quadraticCurveTo(gx + sway * 0.5, gy - g.height / 2, gx + 1, gy);
+            this.ctx.fill();
+        }
+
+        // 地面斑点
+        this.ctx.fillStyle = 'rgba(0, 50, 0, 0.4)';
+        this.ctx.beginPath();
+        this.ctx.arc(x + 4, y + 4, 1.5, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(x + 12, y + 10, 1, 0, Math.PI * 2);
+        this.ctx.fill();
     }
 
     _drawIceFallback(x, y) {
-        this.ctx.fillStyle = '#E0FFFF';
+        // game-ui-elements.html: 冰面
+        // 底层冰蓝渐变
+        const gradient = this.ctx.createLinearGradient(x, y, x + TILE, y + TILE);
+        gradient.addColorStop(0, '#c0e8f8');
+        gradient.addColorStop(0.5, '#a0d0e0');
+        gradient.addColorStop(1, '#80c0d0');
+        this.ctx.fillStyle = gradient;
         this.ctx.fillRect(x, y, TILE, TILE);
-        this.ctx.fillStyle = '#FFF';
-        this.ctx.fillRect(x+2, y+2, 4, 4);
-        this.ctx.fillRect(x+10, y+10, 4, 4);
+
+        // 冰面裂纹
+        this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+        this.ctx.lineWidth = 0.5;
+
+        // 放射状裂纹
+        const cx = x + 8, cy = y + 8;
+        for (let i = 0; i < 4; i++) {
+            const angle = (i / 4) * Math.PI * 2 + this.frame * 0.002;
+            const len = 5 + (i % 2) * 2;
+            this.ctx.beginPath();
+            this.ctx.moveTo(cx, cy);
+            this.ctx.lineTo(cx + Math.cos(angle) * len, cy + Math.sin(angle) * len);
+            this.ctx.stroke();
+        }
+
+        // 高光
+        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        this.ctx.beginPath();
+        this.ctx.ellipse(x + 4, y + 4, 3, 1.5, -0.5, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        this.ctx.beginPath();
+        this.ctx.ellipse(x + 12, y + 10, 2, 1, 0.3, 0, Math.PI * 2);
+        this.ctx.fill();
     }
 
     _drawBaseFallback(x, y) {
@@ -1945,26 +2140,87 @@ export class Game {
             return;
         }
 
-        // 霓虹灯效果：金色脉冲光晕
-        const pulse = 5 + Math.sin(this.frame * 0.1) * 5;
-        this.ctx.shadowColor = '#FFD700';
-        this.ctx.shadowBlur = pulse;
+        // game-ui-elements.html: 霸气雄鹰基地标志
+        const cx = x + 8, cy = y + 8;
 
-        this.ctx.fillStyle = '#CC6633';
+        // 底座
+        const baseGrad = this.ctx.createLinearGradient(x, y, x + TILE, y + TILE);
+        baseGrad.addColorStop(0, '#2a2520');
+        baseGrad.addColorStop(1, '#1a1510');
+        this.ctx.fillStyle = baseGrad;
         this.ctx.fillRect(x, y, TILE, TILE);
-        this.ctx.fillStyle = '#FFF';
-        this.ctx.fillRect(x+2, y+2, 12, 12);
-        this.ctx.fillStyle = '#000';
-        this.ctx.fillRect(x+3, y+3, 10, 10);
-        this.ctx.fillStyle = '#FFF';
-        this.ctx.fillRect(x+4, y+4, 8, 8);
-        this.ctx.fillStyle = '#FFD700';
-        this.ctx.fillRect(x+7, y-2, 2, 6);
-        this.ctx.fillStyle = '#FF0000';
-        this.ctx.fillRect(x+9, y-2, 5, 4);
 
-        // 重置光晕
+        // 外边框发光
+        const pulse = 1 + Math.sin(this.frame * 0.06) * 0.15;
+        this.ctx.shadowColor = '#ff9900';
+        this.ctx.shadowBlur = 8 * pulse;
+        this.ctx.strokeStyle = '#ffcc00';
+        this.ctx.lineWidth = 1;
+        this.ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
         this.ctx.shadowBlur = 0;
+
+        // 内边框
+        this.ctx.strokeStyle = '#aa8800';
+        this.ctx.lineWidth = 0.5;
+        this.ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+
+        // 金色渐变菱形主体
+        const goldGrad = this.ctx.createLinearGradient(cx, y + 1, cx, y + TILE - 1);
+        goldGrad.addColorStop(0, '#ffe066');
+        goldGrad.addColorStop(0.2, '#ffcc00');
+        goldGrad.addColorStop(0.4, '#ffaa00');
+        goldGrad.addColorStop(0.6, '#ff9900');
+        goldGrad.addColorStop(0.8, '#ffaa00');
+        goldGrad.addColorStop(1, '#cc6600');
+
+        this.ctx.fillStyle = goldGrad;
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx, y + 2);   // 上
+        this.ctx.lineTo(x + TILE - 2, cy);  // 右
+        this.ctx.lineTo(cx, y + TILE - 2); // 下
+        this.ctx.lineTo(x + 2, cy);   // 左
+        this.ctx.closePath();
+        this.ctx.fill();
+
+        // 内层暗色菱形
+        this.ctx.fillStyle = 'rgba(139, 90, 0, 0.6)';
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx, y + 4);
+        this.ctx.lineTo(x + TILE - 4, cy);
+        this.ctx.lineTo(cx, y + TILE - 4);
+        this.ctx.lineTo(x + 4, cy);
+        this.ctx.closePath();
+        this.ctx.fill();
+
+        // 雄鹰图案 (简化版)
+        this.ctx.fillStyle = '#654321';
+        // 鹰身
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx, y + 5);
+        this.ctx.quadraticCurveTo(cx - 2, y + 8, cx - 3, cy + 1);
+        this.ctx.quadraticCurveTo(cx, cy + 3, cx, cy + 4);
+        this.ctx.quadraticCurveTo(cx + 3, cy + 1, cx + 2, y + 8);
+        this.ctx.quadraticCurveTo(cx, y + 5, cx, y + 5);
+        this.ctx.fill();
+
+        // 鹰冠
+        this.ctx.fillStyle = '#ffd700';
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx, y + 2);
+        this.ctx.lineTo(cx - 1, y + 4);
+        this.ctx.lineTo(cx, y + 5);
+        this.ctx.lineTo(cx + 1, y + 4);
+        this.ctx.closePath();
+        this.ctx.fill();
+
+        // 鹰眼
+        this.ctx.fillStyle = '#ffff00';
+        this.ctx.beginPath();
+        this.ctx.arc(cx - 2, y + 6, 1, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(cx + 2, y + 6, 1, 0, Math.PI * 2);
+        this.ctx.fill();
     }
 
     _drawPlayerFallback(x, y, dir) {
