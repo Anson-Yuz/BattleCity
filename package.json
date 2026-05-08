@@ -1,0 +1,30 @@
+{
+  "name": "battlecity2.0",
+  "version": "1.0.0",
+  "description": "本项目使用 JavaScript 和 HTML5 Canvas 精确复刻了 1985 年经典游戏《Battle City》(坦克大战)。游戏完整实现了 3 个关卡、5 种敌人类型、道具系统和 8-bit 风格音效。",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/anson1220/battle-city.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "openspec": "^0.0.0",
+    "sharp": "^0.34.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "esbuild": "^0.28.0",
+    "vite": "^8.0.10"
+  }
+}

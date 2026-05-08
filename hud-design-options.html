@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battle City 2.0 - Complete UI Design</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a0f;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            color: #fff;
+            padding: 40px 20px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #c9c9c9, #ffffff, #888888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 0.9rem;
+        }
+        .style-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .style-tab {
+            padding: 12px 24px;
+            background: linear-gradient(145deg, #15151f, #1a1a28);
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #888;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+        .style-tab:hover {
+            border-color: #555;
+            color: #aaa;
+        }
+        .style-tab.active {
+            border-color: var(--tab-color, #00ffff);
+            color: var(--tab-color, #00ffff);
+            background: var(--tab-bg, rgba(0,255,255,0.1));
+        }
+        .preview-section {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .preview-title {
+            text-align: center;
+            font-size: 1rem;
+            color: #444;
+            margin: 30px 0 20px;
+            letter-spacing: 2px;
+        }
+        .preview-container {
+            background: #000;
+            border-radius: 16px;
+            padding: 30px;
+            border: 2px solid #222;
+            box-shadow: 0 0 60px rgba(0,0,0,0.8);
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border: 2px solid #333;
+            border-radius: 4px;
+        }
+        .preview-info {
+            margin-top: 15px;
+            text-align: center;
+            color: #555;
+            font-size: 0.75rem;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 1400px;
+            margin: 40px auto;
+        }
+        .feature-card {
+            background: linear-gradient(145deg, #12121a, #1a1a25);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .feature-card h3 {
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 10px;
+        }
+        .feature-card ul {
+            list-style: none;
+            font-size: 0.8rem;
+            color: #555;
+        }
+        .feature-card li {
+            margin: 5px 0;
+            padding-left: 15px;
+            position: relative;
+        }
+        .feature-card li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: var(--accent, #00ffff);
+        }
+        .select-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-top: 20px;
+            background: linear-gradient(145deg, #1a1a25, #222233);
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #888;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .select-btn:hover {
+            border-color: var(--btn-color, #00ffff);
+            color: var(--btn-color, #00ffff);
+        }
+    </style>
+</head>
+<body>
+    <h1>BATTLE CITY 2.0 - COMPLETE UI DESIGN</h1>
+    <p class="subtitle">选择整体设计方案，包含标题画面、游戏界面、HUD、操作教程等完整UI</p>
+
+    <!-- 风格选择标签 -->
+    <div class="style-tabs">
+        <div class="style-tab active" data-style="1" style="--tab-color:#00ffff;--tab-bg:rgba(0,255,255,0.1);" onclick="switchStyle(1)">赛博朋克</div>
+        <div class="style-tab" data-style="2" style="--tab-color:#00ff00;--tab-bg:rgba(0,255,0,0.1);" onclick="switchStyle(2)">军事战术</div>
+        <div class="style-tab" data-style="3" style="--tab-color:#ffcc00;--tab-bg:rgba(255,204,0,0.1);" onclick="switchStyle(3)">复古街机</div>
+        <div class="style-tab" data-style="4" style="--tab-color:#00d4ff;--tab-bg:rgba(0,212,255,0.1);" onclick="switchStyle(4)">未来科技</div>
+        <div class="style-tab" data-style="5" style="--tab-color:#ff6600;--tab-bg:rgba(255,102,0,0.1);" onclick="switchStyle(5)">热血硬派</div>
+        <div class="style-tab" data-style="6" style="--tab-color:#888;--tab-bg:rgba(136,136,136,0.1);" onclick="switchStyle(6)">经典原版</div>
+    </div>
+
+    <!-- 完整界面预览 -->
+    <div class="preview-section">
+        <!-- 标题画面 -->
+        <div class="preview-title">▸ TITLE SCREEN 标题画面</div>
+        <div class="preview-container">
+            <canvas id="titleCanvas" width="512" height="384"></canvas>
+        </div>
+        <div class="preview-info">256×240 游戏画布，2x 放大显示</div>
+
+        <!-- 游戏画面 -->
+        <div class="preview-title">▸ GAME SCREEN 游戏界面</div>
+        <div class="preview-container">
+            <canvas id="gameCanvas" width="512" height="384"></canvas>
+        </div>
+        <div class="preview-info">包含 HUD 面板、地图、坦克、子弹效果</div>
+
+        <!-- 操作教程 -->
+        <div class="preview-title">▸ CONTROLS TUTORIAL 操作教程</div>
+        <div class="preview-container">
+            <canvas id="tutorialCanvas" width="512" height="384"></canvas>
+        </div>
+        <div class="preview-info">首次游玩显示，透明覆盖层</div>
+
+        <!-- 暂停/结束画面 -->
+        <div class="preview-title">▸ PAUSE / STAGE CLEAR 暂停/通关</div>
+        <div class="preview-container">
+            <canvas id="pauseCanvas" width="512" height="384"></canvas>
+        </div>
+        <div class="preview-info">中央弹出框设计</div>
+    </div>
+
+    <!-- 风格特性说明 -->
+    <div class="features-grid" id="featuresGrid"></div>
+
+    <script>
+        const SCALE = 2;
+        const GAME_W = 256, GAME_H = 240;
+        let currentStyle = 1;
+
+        const STYLES = {
+            1: { // 赛博朋克
+                name: '赛博朋克霓虹',
+                accent: '#00ffff',
+                bg: 'rgba(10,10,30,0.9)',
+                hudBg: 'rgba(10,10,30,0.85)',
+                hudBorder: '#00ffff',
+                labelColor: '#666',
+                valueColor: '#00ffff',
+                glow: true,
+                panelW: 56, panelH: 32, panelGap: 4,
+                features: ['霓虹发光边框', '深色科技背景', '高对比度数字', '扫描线效果', '粒子特效']
+            },
+            2: { // 军事战术
+                name: '军事战术风格',
+                accent: '#00ff00',
+                bg: 'rgba(15,25,15,0.95)',
+                hudBg: 'rgba(15,25,15,0.95)',
+                hudBorder: '#333',
+                labelColor: '#666',
+                valueColor: '#00ff00',
+                glow: true,
+                panelW: 56, panelH: 32, panelGap: 4,
+                features: ['军绿/深灰配色', 'LED数字风格', '金属质感边框', '战术雷达风格', '网格背景']
+            },
+            3: { // 复古街机
+                name: '复古街机精英',
+                accent: '#ffcc00',
+                bg: 'rgba(0,0,0,0.6)',
+                hudBg: 'rgba(0,0,0,0.6)',
+                hudBorder: '#333',
+                labelColor: '#888',
+                valueColor: '#ffcc00',
+                glow: false,
+                panelW: 56, panelH: 32, panelGap: 4,
+                features: ['FC像素风格', '8-bit字体', '致敬原版配色', '高对比度', '怀旧感']
+            },
+            4: { // 未来科技
+                name: '未来科技极简',
+                accent: '#00d4ff',
+                bg: 'rgba(255,255,255,0.05)',
+                hudBg: 'rgba(255,255,255,0.08)',
+                hudBorder: 'rgba(255,255,255,0.2)',
+                labelColor: 'rgba(255,255,255,0.5)',
+                valueColor: '#00d4ff',
+                glow: false,
+                panelW: 56, panelH: 32, panelGap: 4,
+                features: ['玻璃质感透明', '扁平化设计', '极简线条', '高端商业感', '光晕效果']
+            },
+            5: { // 热血硬派
+                name: '热血硬派',
+                accent: '#ff6600',
+                bg: 'rgba(40,10,0,0.9)',
+                hudBg: 'rgba(40,10,0,0.9)',
+                hudBorder: '#ff6600',
+                labelColor: '#aa4400',
+                valueColor: '#ff6600',
+                glow: true,
+                panelW: 56, panelH: 32, panelGap: 4,
+                features: ['烈焰橙红配色', '燃烧发光效果', '动态边框', '热血氛围', '高能见度']
+            },
+            6: { // 经典原版
+                name: '经典原版优化',
+                accent: '#ffcc00',
+                bg: 'rgba(0,0,0,0.5)',
+                hudBg: 'rgba(0,0,0,0.5)',
+                hudBorder: '#444',
+                labelColor: '#888',
+                valueColor: '#ffcc00',
+                glow: false,
+                panelW: 56, panelH: 32, panelGap: 4,
+                features: ['1:1还原FC', '原版布局', '像素字体', '简单直接', '原汁原味']
+            }
+        };
+
+        // ========== 渲染函数 ==========
+
+        function renderTitleScreen(ctx, style) {
+            const s = STYLES[style];
+            const cw = 512, ch = 384;
+
+            // 背景
+            ctx.fillStyle = '#080810';
+            ctx.fillRect(0, 0, cw, ch);
+
+            // 网格背景
+            ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < cw; x += 20) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, ch);
+                ctx.stroke();
+            }
+            for (let y = 0; y < ch; y += 20) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(cw, y);
+                ctx.stroke();
+            }
+
+            // 游戏画布区域
+            const gameX = (cw - GAME_W * SCALE) / 2;
+            const gameY = 40;
+            ctx.strokeStyle = s.accent;
+            ctx.lineWidth = 2;
+            if (s.glow) {
+                ctx.shadowColor = s.accent;
+                ctx.shadowBlur = 10;
+            }
+            ctx.strokeRect(gameX, gameY, GAME_W * SCALE, GAME_H * SCALE);
+            ctx.shadowBlur = 0;
+
+            // 标题文字
+            ctx.fillStyle = s.accent;
+            ctx.font = 'bold 28px monospace';
+            ctx.textAlign = 'center';
+            if (s.glow) {
+                ctx.shadowColor = s.accent;
+                ctx.shadowBlur = 15;
+            }
+            ctx.fillText('BATTLE CITY', cw / 2, 30);
+            ctx.shadowBlur = 0;
+
+            // 绘制示例游戏画面
+            ctx.fillStyle = '#0f200f';
+            ctx.fillRect(gameX + 2, gameY + 2, GAME_W * SCALE - 4, GAME_H * SCALE - 4);
+
+            // 模拟地图
+            drawMapPattern(ctx, gameX, gameY, style);
+
+            // HUD
+            drawHUD(ctx, gameX, gameY + GAME_H * SCALE - 32, style);
+
+            // 开始提示
+            ctx.fillStyle = '#666';
+            ctx.font = '12px monospace';
+            ctx.fillText('PRESS SPACE TO START', cw / 2, gameY + GAME_H * SCALE + 50);
+
+            // 版本信息
+            ctx.fillStyle = '#333';
+            ctx.font = '10px monospace';
+            ctx.fillText('VERSION 2.0', cw / 2, ch - 20);
+        }
+
+        function drawMapPattern(ctx, gameX, gameY, style) {
+            const scale = SCALE;
+            const brickW = 16 * scale, brickH = 16 * scale;
+
+            ctx.fillStyle = '#8b4513';
+            const pattern = [
+                [0,0,1,0,0,1,0,0,0,1,0,0,1],
+                [0,1,1,0,1,1,1,0,1,1,1,0,1],
+                [1,1,0,1,1,0,1,1,1,0,1,1,0],
+                [0,0,0,0,0,0,0,0,0,0,0,0,0],
+                [1,0,1,0,1,0,1,0,1,0,1,0,1],
+                [0,1,0,1,0,1,0,1,0,1,0,1,0],
+            ];
+
+            for (let row = 0; row < pattern.length; row++) {
+                for (let col = 0; col < pattern[row].length; col++) {
+                    if (pattern[row][col] === 1) {
+                        const x = gameX + 16 * scale + col * brickW;
+                        const y = gameY + 16 * scale + row * brickH;
+                        ctx.fillStyle = '#a0522d';
+                        ctx.fillRect(x, y, 7 * scale, 7 * scale);
+                        ctx.fillRect(x + 8 * scale, y, 7 * scale, 7 * scale);
+                        ctx.fillStyle = '#8b4513';
+                        ctx.fillRect(x, y + 8 * scale, 7 * scale, 7 * scale);
+                        ctx.fillRect(x + 8 * scale, y + 8 * scale, 7 * scale, 7 * scale);
+                    }
+                }
+            }
+
+            // 坦克
+            const s = STYLES[currentStyle];
+            drawTank(ctx, gameX + 64 * scale, gameY + 192 * scale, '#c19a6b', 'up');
+
+            // 装饰性元素
+            ctx.fillStyle = '#4080c0';
+            ctx.fillRect(gameX + 32 * scale, gameY + 128 * scale, 32 * scale, 16 * scale);
+        }
+
+        function drawTank(ctx, x, y, color, dir) {
+            const scale = SCALE;
+
+            ctx.fillStyle = shadeColor(color, -40);
+            ctx.fillRect(x - 8 * scale, y - 8 * scale, 16 * scale, 2 * scale);
+            ctx.fillRect(x - 8 * scale, y + 6 * scale, 16 * scale, 2 * scale);
+            ctx.fillRect(x - 8 * scale, y - 6 * scale, 2 * scale, 12 * scale);
+            ctx.fillRect(x + 6 * scale, y - 6 * scale, 2 * scale, 12 * scale);
+
+            ctx.fillStyle = color;
+            ctx.fillRect(x - 6 * scale, y - 5 * scale, 12 * scale, 10 * scale);
+
+            ctx.fillRect(x - scale, y - 12 * scale, 2 * scale, 8 * scale);
+
+            ctx.fillStyle = shadeColor(color, -20);
+            ctx.fillRect(x - 2 * scale, y - 6 * scale, 4 * scale, 2 * scale);
+        }
+
+        function drawHUD(ctx, x, y, style) {
+            const s = STYLES[style];
+            const pw = s.panelW * SCALE;
+            const ph = s.panelH * SCALE;
+            const gap = s.panelGap * SCALE;
+            const totalW = 4 * pw + 3 * gap;
+            const startX = x + (GAME_W * SCALE - totalW) / 2;
+
+            const panels = [
+                { label: 'SCORE', value: '0' },
+                { label: 'HI', value: '2000' },
+                { label: 'STAGE', value: '1' },
+                { label: 'LIVES', value: '3' }
+            ];
+
+            panels.forEach((p, i) => {
+                const px = startX + i * (pw + gap);
+
+                if (s.glow) {
+                    ctx.shadowColor = s.hudBorder;
+                    ctx.shadowBlur = 8;
+                }
+
+                ctx.fillStyle = s.hudBg;
+                ctx.fillRect(px, y, pw, ph);
+
+                ctx.strokeStyle = s.hudBorder;
+                ctx.lineWidth = SCALE;
+                ctx.strokeRect(px, y, pw, ph);
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = s.labelColor;
+                ctx.font = `${5 * SCALE}px monospace`;
+                ctx.textAlign = 'center';
+                ctx.fillText(p.label, px + pw / 2, y + 10 * SCALE);
+
+                ctx.fillStyle = s.valueColor;
+                ctx.font = `bold ${8 * SCALE}px monospace`;
+                ctx.fillText(p.value, px + pw / 2, y + 24 * SCALE);
+            });
+        }
+
+        function renderGameScreen(ctx, style) {
+            const s = STYLES[style];
+            const cw = 512, ch = 384;
+
+            // 背景
+            ctx.fillStyle = '#080810';
+            ctx.fillRect(0, 0, cw, ch);
+
+            const gameX = (cw - GAME_W * SCALE) / 2;
+            const gameY = 20;
+
+            // 游戏区域边框
+            ctx.strokeStyle = '#222';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(gameX, gameY, GAME_W * SCALE, GAME_H * SCALE);
+
+            // 游戏画面背景
+            ctx.fillStyle = '#0f200f';
+            ctx.fillRect(gameX + 2, gameY + 2, GAME_W * SCALE - 4, GAME_H * SCALE - 4);
+
+            // 完整地图
+            drawFullMap(ctx, gameX, gameY, style);
+
+            // 坦克
+            drawTank(ctx, gameX + 64 * scale, gameY + 192 * scale, '#c19a6b', 'up');
+            drawTank(ctx, gameX + 192 * scale, gameY + 96 * scale, '#808080', 'down');
+            drawTank(ctx, gameX + 128 * scale, gameY + 128 * scale, '#606060', 'left');
+
+            // 子弹
+            drawBullets(ctx, gameX, gameY);
+
+            // 道具
+            drawPowerup(ctx, gameX + 200 * scale, gameY + 200 * scale);
+
+            // HUD
+            drawHUD(ctx, gameX, gameY + GAME_H * SCALE - 32, style);
+
+            // 敌人数量指示
+            ctx.fillStyle = s.labelColor;
+            ctx.font = '10px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText('ENEMY', gameX + 4, gameY + GAME_H * SCALE + 5);
+            for (let i = 0; i < 5; i++) {
+                ctx.fillStyle = s.accent;
+                ctx.fillRect(gameX + 50 + i * 12, gameY + GAME_H * SCALE, 8, 8);
+            }
+
+            // FPS 指示 (开发用)
+            ctx.fillStyle = '#333';
+            ctx.font = '8px monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText('60 FPS', gameX + GAME_W * SCALE - 4, gameY + GAME_H * SCALE + 12);
+        }
+
+        function drawFullMap(ctx, gameX, gameY, style) {
+            const scale = SCALE;
+            const brickW = 16 * scale, brickH = 16 * scale;
+            const blockW = 8 * scale, blockH = 8 * scale;
+
+            const mapPattern = [
+                [1,1,0,0,0,1,1,1,1,0,0,1,1],
+                [1,1,1,0,1,1,0,0,1,1,0,1,1],
+                [0,1,1,1,1,0,1,1,0,1,1,0,0],
+                [0,0,0,0,0,0,0,0,0,0,0,0,0],
+                [1,0,1,0,1,0,1,0,1,0,1,0,1],
+                [0,1,0,1,0,1,0,1,0,1,0,1,0],
+                [0,0,1,1,0,0,1,1,0,0,1,0,0],
+                [0,1,0,0,1,0,0,0,1,0,0,1,0],
+                [1,0,0,1,0,1,0,1,0,1,0,0,1],
+                [0,0,0,0,0,0,0,0,0,0,0,0,0],
+                [1,1,0,1,0,1,1,1,0,1,0,1,1],
+                [0,1,1,0,0,0,0,0,0,0,1,1,0],
+                [0,0,1,0,0,0,0,0,0,0,1,0,0]
+            ];
+
+            for (let row = 0; row < mapPattern.length; row++) {
+                for (let col = 0; col < mapPattern[row].length; col++) {
+                    if (mapPattern[row][col] === 1) {
+                        const x = gameX + col * brickW + 16 * scale;
+                        const y = gameY + row * brickH + 16 * scale;
+                        ctx.fillStyle = '#a0522d';
+                        ctx.fillRect(x + scale, y + scale, blockW - scale, blockH - scale);
+                        ctx.fillRect(x + blockW, y + scale, blockW - scale, blockH - scale);
+                        ctx.fillStyle = '#8b4513';
+                        ctx.fillRect(x + scale, y + blockH, blockW - scale, blockH - scale);
+                        ctx.fillRect(x + blockW, y + blockH, blockW - scale, blockH - scale);
+                    }
+                }
+            }
+
+            // 冰面
+            ctx.fillStyle = '#4080c0';
+            ctx.fillRect(gameX + 32 * scale, gameY + 176 * scale, 48 * scale, 16 * scale);
+
+            // 河流
+            ctx.fillStyle = '#2050a0';
+            ctx.fillRect(gameX + 160 * scale, gameY + 96 * scale, 64 * scale, 32 * scale);
+        }
+
+        function drawBullets(ctx, gameX, gameY) {
+            const scale = SCALE;
+
+            // 玩家子弹
+            ctx.fillStyle = '#ffff00';
+            ctx.shadowColor = '#ffff00';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            ctx.arc(gameX + 80 * scale, gameY + 170 * scale, 3 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 敌方子弹
+            ctx.fillStyle = '#ffcc00';
+            ctx.shadowColor = '#ffcc00';
+            ctx.beginPath();
+            ctx.arc(gameX + 192 * scale, gameY + 120 * scale, 3 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 穿透子弹
+            ctx.fillStyle = '#00ffff';
+            ctx.shadowColor = '#00ffff';
+            ctx.beginPath();
+            ctx.arc(gameX + 150 * scale, gameY + 140 * scale, 3 * scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        function drawPowerup(ctx, x, y) {
+            const scale = SCALE;
+            ctx.fillStyle = '#ffff00';
+            ctx.shadowColor = '#ffff00';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            const spikes = 8;
+            const outerR = 6 * scale;
+            const innerR = 3 * scale;
+            for (let i = 0; i < spikes * 2; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const angle = (i * Math.PI) / spikes - Math.PI / 2;
+                const px = x + Math.cos(angle) * r;
+                const py = y + Math.sin(angle) * r;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+
+        function renderTutorial(ctx, style) {
+            const s = STYLES[style];
+            const cw = 512, ch = 384;
+
+            // 半透明背景
+            ctx.fillStyle = 'rgba(0,0,0,0.85)';
+            ctx.fillRect(0, 0, cw, ch);
+
+            // 面板
+            const panelW = 400;
+            const panelH = 300;
+            const px = (cw - panelW) / 2;
+            const py = (ch - panelH) / 2;
+
+            ctx.fillStyle = s.bg;
+            if (s.glow) {
+                ctx.shadowColor = s.accent;
+                ctx.shadowBlur = 20;
+            }
+            ctx.fillRect(px, py, panelW, panelH);
+
+            ctx.strokeStyle = s.accent;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px, py, panelW, panelH);
+            ctx.shadowBlur = 0;
+
+            // 标题
+            ctx.fillStyle = s.accent;
+            ctx.font = 'bold 18px monospace';
+            ctx.textAlign = 'center';
+            if (s.glow) {
+                ctx.shadowColor = s.accent;
+                ctx.shadowBlur = 10;
+            }
+            ctx.fillText('CONTROLS', cw / 2, py + 40);
+            ctx.shadowBlur = 0;
+
+            // 操作说明
+            ctx.fillStyle = '#888';
+            ctx.font = '12px monospace';
+            ctx.textAlign = 'left';
+
+            const controls = [
+                { key: '↑↓←→ / WASD', desc: '移动坦克' },
+                { key: 'SPACE', desc: '发射子弹' },
+                { key: 'P', desc: '暂停游戏' },
+                { key: 'M', desc: '静音' }
+            ];
+
+            controls.forEach((c, i) => {
+                const y = py + 80 + i * 35;
+                // 按键框
+                ctx.fillStyle = s.accent;
+                ctx.fillRect(px + 40, y, 120, 25);
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 11px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(c.key, px + 100, y + 17);
+                // 说明
+                ctx.fillStyle = '#aaa';
+                ctx.font = '12px monospace';
+                ctx.textAlign = 'left';
+                ctx.fillText(c.desc, px + 180, y + 17);
+            });
+
+            // 底部提示
+            ctx.fillStyle = '#555';
+            ctx.font = '10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('PRESS SPACE TO CLOSE', cw / 2, py + panelH - 20);
+        }
+
+        function renderPauseScreen(ctx, style) {
+            const s = STYLES[style];
+            const cw = 512, ch = 384;
+
+            // 半透明背景
+            ctx.fillStyle = 'rgba(0,0,0,0.7)';
+            ctx.fillRect(0, 0, cw, ch);
+
+            // 面板
+            const panelW = 280;
+            const panelH = 160;
+            const px = (cw - panelW) / 2;
+            const py = (ch - panelH) / 2;
+
+            ctx.fillStyle = s.bg;
+            if (s.glow) {
+                ctx.shadowColor = s.accent;
+                ctx.shadowBlur = 15;
+            }
+            ctx.fillRect(px, py, panelW, panelH);
+
+            ctx.strokeStyle = s.accent;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px, py, panelW, panelH);
+            ctx.shadowBlur = 0;
+
+            // 标题
+            ctx.fillStyle = s.accent;
+            ctx.font = 'bold 24px monospace';
+            ctx.textAlign = 'center';
+            if (s.glow) {
+                ctx.shadowColor = s.accent;
+                ctx.shadowBlur = 10;
+            }
+            ctx.fillText('PAUSED', cw / 2, py + 60);
+            ctx.shadowBlur = 0;
+
+            // 选项
+            ctx.fillStyle = '#888';
+            ctx.font = '12px monospace';
+            ctx.fillText('PRESS P TO RESUME', cw / 2, py + 100);
+            ctx.fillText('PRESS R TO RESTART', cw / 2, py + 125);
+        }
+
+        function shadeColor(color, percent) {
+            const num = parseInt(color.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+            const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+            const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+            return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
+        }
+
+        function updateFeatures(style) {
+            const s = STYLES[style];
+            const grid = document.getElementById('featuresGrid');
+            grid.innerHTML = `
+                <div class="feature-card" style="--accent:${s.accent}">
+                    <h3>设计特点</h3>
+                    <ul>
+                        ${s.features.map(f => `<li>${f}</li>`).join('')}
+                    </ul>
+                </div>
+                <div class="feature-card" style="--accent:${s.accent}">
+                    <h3>配色方案</h3>
+                    <ul>
+                        <li>强调色: ${s.accent}</li>
+                        <li>HUD背景: ${s.hudBg.substring(0, 20)}...</li>
+                        <li>边框: ${s.hudBorder}</li>
+                        <li>标签: ${s.labelColor}</li>
+                        <li>数值: ${s.valueColor}</li>
+                    </ul>
+                </div>
+                <div class="feature-card" style="--accent:${s.accent}">
+                    <h3>面板尺寸</h3>
+                    <ul>
+                        <li>面板宽度: ${s.panelW}px</li>
+                        <li>面板高度: ${s.panelH}px</li>
+                        <li>间距: ${s.panelGap}px</li>
+                        <li>发光效果: ${s.glow ? '启用' : '禁用'}</li>
+                    </ul>
+                </div>
+            `;
+        }
+
+        function renderAll(style) {
+            renderTitleScreen(document.getElementById('titleCanvas').getContext('2d'), style);
+            renderGameScreen(document.getElementById('gameCanvas').getContext('2d'), style);
+            renderTutorial(document.getElementById('tutorialCanvas').getContext('2d'), style);
+            renderPauseScreen(document.getElementById('pauseCanvas').getContext('2d'), style);
+            updateFeatures(style);
+        }
+
+        function switchStyle(style) {
+            currentStyle = style;
+            document.querySelectorAll('.style-tab').forEach(tab => {
+                tab.classList.toggle('active', parseInt(tab.dataset.style) === style);
+            });
+            renderAll(style);
+        }
+
+        // 初始化
+        window.addEventListener('load', () => {
+            renderAll(1);
+        });
+
+        // 选择方案
+        function selectStyle(style) {
+            localStorage.setItem('uiStyle', style);
+            alert(`已选择方案 ${style}: ${STYLES[style].name}\n\n即将应用到游戏...`);
+        }
+    </script>
+</body>
+</html>

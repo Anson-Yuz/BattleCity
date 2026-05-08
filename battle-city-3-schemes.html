@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battle City 2.0 - 3 Design Schemes Comparison</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #111;
+            min-height: 100vh;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            color: #fff;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 18px;
+            letter-spacing: 4px;
+        }
+        .scheme-container {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .scheme-row {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .scheme-box {
+            border: 2px solid #333;
+            padding: 15px;
+            background: #0a0a0a;
+        }
+        .scheme-title {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+            padding: 5px;
+        }
+        .scheme-a .scheme-title { color: #888; border-bottom: 1px solid #888; }
+        .scheme-b .scheme-title { color: #FF00FF; text-shadow: 0 0 5px #FF00FF; border-bottom: 1px solid #FF00FF; }
+        .scheme-c .scheme-title { color: #FFD700; text-shadow: 0 0 5px #FFD700; border-bottom: 1px solid #FFD700; }
+
+        .canvas-label {
+            font-size: 8px;
+            color: #666;
+            margin-top: 5px;
+            text-align: center;
+        }
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            border: 1px solid #222;
+        }
+        .color-row {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+            justify-content: center;
+        }
+        .color-swatch {
+            width: 20px;
+            height: 20px;
+            border: 1px solid #333;
+        }
+        .info {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 10px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <h1>BATTLE CITY 2.0 - DESIGN SCHEMES COMPARISON</h1>
+
+    <div class="scheme-container">
+        <!-- Title Screens Row -->
+        <div class="scheme-row">
+            <div class="scheme-box scheme-a">
+                <div class="scheme-title">SCHEME A: FC ORIGINAL</div>
+                <canvas id="titleA" width="256" height="200"></canvas>
+                <div class="canvas-label">Title Screen (256x200)</div>
+                <div class="color-row">
+                    <div class="color-swatch" style="background:#FFD700"></div>
+                    <div class="color-swatch" style="background:#FF0000"></div>
+                    <div class="color-swatch" style="background:#00BFFF"></div>
+                    <div class="color-swatch" style="background:#32CD32"></div>
+                    <div class="color-swatch" style="background:#CC6633"></div>
+                    <div class="color-swatch" style="background:#000000"></div>
+                </div>
+            </div>
+
+            <div class="scheme-box scheme-b">
+                <div class="scheme-title">SCHEME B: NEON CYBERPUNK</div>
+                <canvas id="titleB" width="256" height="200"></canvas>
+                <div class="canvas-label">Title Screen (256x200)</div>
+                <div class="color-row">
+                    <div class="color-swatch" style="background:#FFD700"></div>
+                    <div class="color-swatch" style="background:#00FFFF"></div>
+                    <div class="color-swatch" style="background:#FF00FF"></div>
+                    <div class="color-swatch" style="background:#FF4444"></div>
+                    <div class="color-swatch" style="background:#0a0a1a"></div>
+                </div>
+            </div>
+
+            <div class="scheme-box scheme-c">
+                <div class="scheme-title">SCHEME C: MODERN PIXEL</div>
+                <canvas id="titleC" width="256" height="200"></canvas>
+                <div class="canvas-label">Title Screen (256x200)</div>
+                <div class="color-row">
+                    <div class="color-swatch" style="background:#FFD700"></div>
+                    <div class="color-swatch" style="background:#FFA500"></div>
+                    <div class="color-swatch" style="background:#00CED1"></div>
+                    <div class="color-swatch" style="background:#9370DB"></div>
+                    <div class="color-swatch" style="background:#1a1a2e"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HUD Row -->
+        <div class="scheme-row">
+            <div class="scheme-box scheme-a">
+                <canvas id="hudA" width="256" height="32"></canvas>
+                <div class="canvas-label">HUD (256x32) - White on Black</div>
+            </div>
+            <div class="scheme-box scheme-b">
+                <canvas id="hudB" width="256" height="32"></canvas>
+                <div class="canvas-label">HUD (256x32) - Neon Glow</div>
+            </div>
+            <div class="scheme-box scheme-c">
+                <canvas id="hudC" width="256" height="40"></canvas>
+                <div class="canvas-label">HUD (256x40) - Modern Module</div>
+            </div>
+        </div>
+
+        <!-- Tank Close-ups Row -->
+        <div class="scheme-row">
+            <div class="scheme-box scheme-a">
+                <canvas id="tankA" width="192" height="64"></canvas>
+                <div class="canvas-label">Player Tank 16x16 (scaled 4x)</div>
+            </div>
+            <div class="scheme-box scheme-b">
+                <canvas id="tankB" width="192" height="64"></canvas>
+                <div class="canvas-label">Player Tank 16x16 (scaled 4x) + Glow</div>
+            </div>
+            <div class="scheme-box scheme-c">
+                <canvas id="tankC" width="192" height="64"></canvas>
+                <div class="canvas-label">Player Tank 16x16 (scaled 4x) + Detail</div>
+            </div>
+        </div>
+
+        <!-- Enemy Tanks Row -->
+        <div class="scheme-row">
+            <div class="scheme-box scheme-a">
+                <canvas id="enemyA" width="256" height="48"></canvas>
+                <div class="canvas-label">Enemy Types (4x16x16)</div>
+            </div>
+            <div class="scheme-box scheme-b">
+                <canvas id="enemyB" width="256" height="48"></canvas>
+                <div class="canvas-label">Enemy Types + Neon Colors</div>
+            </div>
+            <div class="scheme-box scheme-c">
+                <canvas id="enemyC" width="256" height="48"></canvas>
+                <div class="canvas-label">Enemy Types + Unique Shapes</div>
+            </div>
+        </div>
+
+        <!-- Terrain Row -->
+        <div class="scheme-row">
+            <div class="scheme-box scheme-a">
+                <canvas id="terrainA" width="256" height="64"></canvas>
+                <div class="canvas-label">Terrain Elements</div>
+            </div>
+            <div class="scheme-box scheme-b">
+                <canvas id="terrainB" width="256" height="64"></canvas>
+                <div class="canvas-label">Terrain + Neon Effects</div>
+            </div>
+            <div class="scheme-box scheme-c">
+                <canvas id="terrainC" width="256" height="64"></canvas>
+                <div class="canvas-label">Terrain + Multi-tone</div>
+            </div>
+        </div>
+
+        <!-- Base Row -->
+        <div class="scheme-row">
+            <div class="scheme-box scheme-a">
+                <canvas id="baseA" width="128" height="64"></canvas>
+                <div class="canvas-label">Base (24x24)</div>
+            </div>
+            <div class="scheme-box scheme-b">
+                <canvas id="baseB" width="128" height="64"></canvas>
+                <div class="canvas-label">Base + Pulse Glow</div>
+            </div>
+            <div class="scheme-box scheme-c">
+                <canvas id="baseC" width="128" height="64"></canvas>
+                <div class="canvas-label">Base + Detailed Eagle</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="info">
+        BATTLE CITY 2.0 - 3 DESIGN SCHEMES<br>
+        A: FC ORIGINAL | B: NEON CYBERPUNK | C: MODERN PIXEL
+    </div>
+
+<script>
+// ==================== SCHEME A: FC ORIGINAL ====================
+function drawSchemeA(canvas, frame) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+
+    if (canvas.id.startsWith('title')) {
+        // Pure black background
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+
+        // Simple pixel tanks (no glow)
+        ctx.fillStyle = '#FFD700';
+        // Player tank
+        ctx.fillRect(70, 50, 16, 16);
+        ctx.fillRect(66, 54, 4, 8);
+        ctx.fillRect(86, 54, 4, 8);
+        ctx.fillRect(74, 46, 4, 6);
+
+        ctx.fillStyle = '#FF0000';
+        // Enemy tank
+        ctx.fillRect(170, 50, 16, 16);
+        ctx.fillRect(166, 54, 4, 8);
+        ctx.fillRect(186, 54, 4, 8);
+        ctx.fillRect(174, 46, 4, 6);
+
+        // Title text - simple white
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 16px "Courier New"';
+        ctx.textAlign = 'center';
+        ctx.fillText('BATTLE', w/2, 100);
+        ctx.fillText('CITY', w/2, 120);
+
+        // Menu
+        ctx.font = '10px "Courier New"';
+        ctx.fillText('1 PLAYER', w/2, 160);
+        ctx.fillStyle = '#888888';
+        ctx.fillText('2 PLAYER', w/2, 175);
+
+        // Copyright
+        ctx.font = '8px "Courier New"';
+        ctx.fillStyle = '#888888';
+        ctx.fillText('© 1985 NAMCO', w/2, 190);
+
+    } else if (canvas.id === 'hudA') {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '8px "Courier New"';
+        ctx.fillText('SCORE', 8, 8);
+        ctx.fillText('12400', 8, 20);
+        ctx.fillText('HI', 80, 8);
+        ctx.fillText('20000', 80, 20);
+        ctx.textAlign = 'right';
+        ctx.fillText('ROUND 1', w - 8, 8);
+        ctx.fillStyle = '#FFD700';
+        ctx.fillText('▲▲▲', 8, 30);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#FF0000';
+        ctx.fillText('ENEMY 20', w - 8, 30);
+
+    } else if (canvas.id === 'tankA') {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+        // 16x16 tank scaled 4x
+        const scale = 4;
+        const x = 64, y = 8;
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(x, y, 16*scale, 4*scale);
+        ctx.fillRect(x+4*scale, y+4*scale, 8*scale, 8*scale);
+        ctx.fillRect(x+2*scale, y+4*scale, 4*scale, 8*scale);
+        ctx.fillRect(x+10*scale, y+4*scale, 4*scale, 8*scale);
+        ctx.fillRect(x+6*scale, y-4*scale, 4*scale, 6*scale);
+
+    } else if (canvas.id === 'enemyA') {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+        const colors = ['#808080', '#00BFFF', '#32CD32', '#4169E1'];
+        const names = ['L', 'S', 'M', 'H'];
+        colors.forEach((c, i) => {
+            const x = 20 + i * 60;
+            ctx.fillStyle = c;
+            ctx.fillRect(x, 8, 16, 16);
+            ctx.fillRect(x-4, 12, 4, 8);
+            ctx.fillRect(x+16, 12, 4, 8);
+            ctx.fillRect(x+4, 4, 8, 6);
+            ctx.fillStyle = '#333';
+            ctx.font = '8px "Courier New"';
+            ctx.textAlign = 'center';
+            ctx.fillText(names[i], x+8, 40);
+        });
+
+    } else if (canvas.id === 'terrainA') {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+        // Brick
+        ctx.fillStyle = '#CC6633';
+        ctx.fillRect(16, 8, 24, 24);
+        ctx.fillStyle = '#A0522D';
+        ctx.fillRect(17, 9, 10, 4);
+        ctx.fillRect(29, 9, 10, 4);
+        ctx.fillStyle = '#5D3A1A';
+        ctx.fillRect(24, 8, 1, 24);
+        ctx.fillRect(16, 16, 24, 1);
+        // Steel
+        ctx.fillStyle = '#AAAAAA';
+        ctx.fillRect(64, 8, 24, 24);
+        ctx.fillStyle = '#CCCCCC';
+        ctx.fillRect(66, 10, 8, 8);
+        ctx.fillRect(78, 18, 8, 8);
+        // Water
+        ctx.fillStyle = '#1E90FF';
+        ctx.fillRect(112, 8, 24, 24);
+        ctx.fillStyle = '#4169E1';
+        ctx.fillRect(116, 14, 8, 2);
+        ctx.fillRect(126, 20, 8, 2);
+        // Forest
+        ctx.fillStyle = '#228B22';
+        ctx.fillRect(160, 8, 24, 24);
+        ctx.fillStyle = '#32CD32';
+        ctx.fillRect(166, 12, 3, 12);
+        ctx.fillRect(174, 10, 3, 14);
+        // Ice
+        ctx.fillStyle = '#E0FFFF';
+        ctx.fillRect(208, 8, 24, 24);
+        ctx.fillStyle = '#FFF';
+        ctx.fillRect(212, 12, 6, 6);
+        ctx.fillRect(222, 18, 6, 6);
+
+    } else if (canvas.id === 'baseA') {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+        // Base 24x24
+        ctx.fillStyle = '#CC6633';
+        ctx.fillRect(40, 16, 24, 24);
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(44, 20, 16, 16);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(46, 22, 12, 12);
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(48, 12, 2, 10);
+        ctx.fillStyle = '#FF0000';
+        ctx.fillRect(52, 12, 6, 4);
+    }
+}
+
+// ==================== SCHEME B: NEON CYBERPUNK ====================
+function drawSchemeB(canvas, frame) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const glow = 10 + Math.sin(frame * 0.1) * 5;
+
+    if (canvas.id.startsWith('title')) {
+        // Dark background
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#0a0a1a');
+        grad.addColorStop(1, '#1a1a2e');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Grid
+        ctx.strokeStyle = 'rgba(0, 255, 255, 0.05)';
+        for (let x = 0; x < w; x += 16) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y < h; y += 16) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Glowing tanks
+        ctx.save();
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = glow;
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(70, 50, 16, 16);
+        ctx.fillRect(66, 54, 4, 8);
+        ctx.fillRect(86, 54, 4, 8);
+        ctx.fillRect(74, 44, 4, 8);
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = '#FF00FF';
+        ctx.shadowBlur = glow;
+        ctx.fillStyle = '#FF00FF';
+        ctx.fillRect(170, 50, 16, 16);
+        ctx.fillRect(166, 54, 4, 8);
+        ctx.fillRect(186, 54, 4, 8);
+        ctx.fillRect(174, 44, 4, 8);
+        ctx.restore();
+
+        // Neon title
+        ctx.save();
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 15;
+        ctx.fillStyle = '#FFD700';
+        ctx.font = 'bold 18px "Courier New"';
+        ctx.textAlign = 'center';
+        ctx.fillText('BATTLE', w/2, 95);
+        ctx.fillText('CITY', w/2, 115);
+        ctx.restore();
+
+        // Cyan subtitle
+        ctx.save();
+        ctx.shadowColor = '#00FFFF';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = '#00FFFF';
+        ctx.font = '10px "Courier New"';
+        ctx.textAlign = 'center';
+        ctx.fillText('NEON EDITION', w/2, 135);
+        ctx.restore();
+
+        // Menu with glow
+        const blink = Math.floor(frame / 20) % 2;
+        ctx.save();
+        ctx.shadowColor = '#00FFFF';
+        ctx.shadowBlur = blink ? 10 : 0;
+        ctx.fillStyle = blink ? '#FFFFFF' : '#666666';
+        ctx.font = '10px "Courier New"';
+        ctx.textAlign = 'center';
+        ctx.fillText('▶ 1 PLAYER', w/2, 165);
+        ctx.restore();
+        ctx.fillStyle = '#666666';
+        ctx.fillText('2 PLAYER', w/2, 180);
+        ctx.fillText('OPTIONS', w/2, 195);
+
+    } else if (canvas.id === 'hudB') {
+        ctx.fillStyle = 'rgba(10, 10, 26, 0.9)';
+        ctx.fillRect(0, 0, w, h);
+        // Neon line
+        ctx.save();
+        ctx.shadowColor = '#00FFFF';
+        ctx.shadowBlur = 5;
+        ctx.strokeStyle = 'rgba(0, 255, 255, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(0, h-1); ctx.lineTo(w, h-1); ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = '#FFFFFF';
+        ctx.shadowBlur = 5;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '8px "Courier New"';
+        ctx.fillText('SCORE', 8, 8);
+        ctx.fillText('12400', 8, 20);
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = '#FFD700';
+        ctx.fillText('HI', 70, 8);
+        ctx.fillText('20000', 70, 20);
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = '#00FFFF';
+        ctx.shadowBlur = 5;
+        ctx.fillStyle = '#00FFFF';
+        ctx.textAlign = 'right';
+        ctx.fillText('ROUND 1', w - 8, 8);
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 5;
+        ctx.fillStyle = '#FFD700';
+        ctx.fillText('▲▲▲', 8, 30);
+        ctx.restore();
+
+        ctx.save();
+        ctx.shadowColor = '#FF4444';
+        ctx.shadowBlur = Math.sin(frame * 0.2) * 3 + 5;
+        ctx.fillStyle = '#FF4444';
+        ctx.textAlign = 'right';
+        ctx.fillText('ENEMY 18', w - 8, 30);
+        ctx.restore();
+
+    } else if (canvas.id === 'tankB') {
+        ctx.fillStyle = '#0a0a1a';
+        ctx.fillRect(0, 0, w, h);
+        const scale = 4;
+        const x = 64, y = 8;
+        ctx.save();
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 15;
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(x, y, 16*scale, 4*scale);
+        ctx.fillRect(x+4*scale, y+4*scale, 8*scale, 8*scale);
+        ctx.fillRect(x+2*scale, y+4*scale, 4*scale, 8*scale);
+        ctx.fillRect(x+10*scale, y+4*scale, 4*scale, 8*scale);
+        ctx.fillRect(x+6*scale, y-4*scale, 4*scale, 6*scale);
+        ctx.restore();
+        // Glow trail
+        ctx.save();
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+        ctx.fillRect(x+6*scale-10, y+4*scale, 10, 8*scale);
+        ctx.restore();
+
+    } else if (canvas.id === 'enemyB') {
+        ctx.fillStyle = '#0a0a1a';
+        ctx.fillRect(0, 0, w, h);
+        const colors = [
+            {c: '#00FFFF', name: 'CYAN'},
+            {c: '#FF00FF', name: 'MAG'},
+            {c: '#44FF44', name: 'GRN'},
+            {c: '#FF8844', name: 'ORG'}
+        ];
+        colors.forEach((col, i) => {
+            const x = 20 + i * 60;
+            ctx.save();
+            ctx.shadowColor = col.c;
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = col.c;
+            ctx.fillRect(x, 8, 16, 16);
+            ctx.fillRect(x-4, 12, 4, 8);
+            ctx.fillRect(x+16, 12, 4, 8);
+            ctx.fillRect(x+4, 4, 8, 6);
+            ctx.restore();
+            ctx.fillStyle = col.c;
+            ctx.font = '8px "Courier New"';
+            ctx.textAlign = 'center';
+            ctx.fillText(col.name, x+8, 40);
+        });
+
+    } else if (canvas.id === 'terrainB') {
+        ctx.fillStyle = '#0a0a1a';
+        ctx.fillRect(0, 0, w, h);
+        // Brick with neon glow
+        ctx.save();
+        ctx.shadowColor = '#FF4444';
+        ctx.shadowBlur = 5;
+        ctx.fillStyle = '#661111';
+        ctx.fillRect(16, 8, 24, 24);
+        ctx.strokeStyle = '#FF4444';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(16, 8, 24, 24);
+        ctx.restore();
+        // Steel with chrome
+        ctx.save();
+        ctx.shadowColor = '#FFFFFF';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = '#AAAAAA';
+        ctx.fillRect(64, 8, 24, 24);
+        ctx.fillStyle = '#DDDDDD';
+        ctx.fillRect(66, 10, 8, 8);
+        ctx.fillRect(78, 18, 8, 8);
+        ctx.restore();
+        // Water
+        ctx.save();
+        ctx.shadowColor = '#00BFFF';
+        ctx.shadowBlur = 5;
+        ctx.fillStyle = '#0066AA';
+        ctx.fillRect(112, 8, 24, 24);
+        ctx.restore();
+        // Forest
+        ctx.save();
+        ctx.shadowColor = '#00FF00';
+        ctx.shadowBlur = 3;
+        ctx.fillStyle = '#006600';
+        ctx.fillRect(160, 8, 24, 24);
+        ctx.restore();
+        // Ice
+        ctx.save();
+        ctx.shadowColor = '#00FFFF';
+        ctx.shadowBlur = 5;
+        ctx.fillStyle = '#88FFFF';
+        ctx.fillRect(208, 8, 24, 24);
+        ctx.restore();
+
+    } else if (canvas.id === 'baseB') {
+        ctx.fillStyle = '#0a0a1a';
+        ctx.fillRect(0, 0, w, h);
+        const pulse = 10 + Math.sin(frame * 0.1) * 8;
+        ctx.save();
+        ctx.shadowColor = '#FFD700';
+        ctx.shadowBlur = pulse;
+        ctx.fillStyle = '#CC6633';
+        ctx.fillRect(40, 16, 24, 24);
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(44, 20, 16, 16);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(46, 22, 12, 12);
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(48, 12, 2, 10);
+        ctx.fillStyle = '#FF0000';
+        ctx.fillRect(52, 12, 6, 4);
+        ctx.restore();
+    }
+}
+
+// ==================== SCHEME C: MODERN PIXEL ====================
+function drawSchemeC(canvas, frame) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+
+    if (canvas.id.startsWith('title')) {
+        // Gradient background
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#1a1a2e');
+        grad.addColorStop(1, '#0f0f1a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle grid
+        ctx.strokeStyle = 'rgba(255, 215, 0, 0.03)';
+        for (let x = 0; x < w; x += 16) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y < h; y += 16) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Modern tanks with detail
+        // Player tank - multi-tone gold
+        ctx.fillStyle = '#DAA520';
+        ctx.fillRect(70, 50, 16, 16);
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(72, 52, 12, 12);
+        ctx.fillStyle = '#FFA500';
+        ctx.fillRect(74, 48, 4, 6);
+        ctx.fillStyle = '#B8860B';
+        ctx.fillRect(66, 54, 4, 8);
+        ctx.fillRect(86, 54, 4, 8);
+        // Tracks
+        ctx.fillStyle = '#8B7355';
+        ctx.fillRect(68, 52, 2, 12);
+        ctx.fillRect(86, 52, 2, 12);
+
+        // Enemy tank - modern style
+        ctx.fillStyle = '#9370DB';
+        ctx.fillRect(170, 50, 16, 16);
+        ctx.fillStyle = '#BA55D3';
+        ctx.fillRect(172, 52, 12, 12);
+        ctx.fillStyle = '#8B008B';
+        ctx.fillRect(174, 48, 4, 6);
+        ctx.fillStyle = '#4B0082';
+        ctx.fillRect(166, 54, 4, 8);
+        ctx.fillRect(186, 54, 4, 8);
+
+        // Title with gradient
+        ctx.save();
+        const titleGrad = ctx.createLinearGradient(0, 90, 0, 125);
+        titleGrad.addColorStop(0, '#FFD700');
+        titleGrad.addColorStop(1, '#FFA500');
+        ctx.fillStyle = titleGrad;
+        ctx.font = 'bold 18px "Courier New"';
+        ctx.textAlign = 'center';
+        ctx.fillText('BATTLE', w/2, 100);
+        ctx.fillText('CITY', w/2, 120);
+        ctx.restore();
+
+        // Modern subtitle
+        ctx.fillStyle = '#00CED1';
+        ctx.font = '10px "Courier New"';
+        ctx.textAlign = 'center';
+        ctx.fillText('REIMAGINED 2026', w/2, 138);
+
+        // Menu
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '10px "Courier New"';
+        ctx.fillText('▸ 1 PLAYER', w/2, 165);
+        ctx.fillStyle = '#666666';
+        ctx.fillText('2 PLAYER', w/2, 182);
+        ctx.fillText('OPTIONS', w/2, 198);
+
+    } else if (canvas.id === 'hudC') {
+        // Modern modular HUD
+        ctx.fillStyle = 'rgba(26, 26, 46, 0.95)';
+        ctx.fillRect(0, 0, w, h);
+        // Top border
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(0, 0, w, 2);
+        // Module dividers
+        ctx.fillStyle = 'rgba(255, 215, 0, 0.2)';
+        ctx.fillRect(60, 0, 1, h);
+        ctx.fillRect(120, 0, 1, h);
+        ctx.fillRect(200, 0, 1, h);
+
+        ctx.fillStyle = '#888888';
+        ctx.font = '7px "Courier New"';
+        ctx.fillText('SCORE', 8, 10);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '10px "Courier New"';
+        ctx.fillText('12,400', 8, 26);
+
+        ctx.fillStyle = '#888888';
+        ctx.font = '7px "Courier New"';
+        ctx.fillText('HIGH', 68, 10);
+        ctx.fillStyle = '#FFD700';
+        ctx.font = '10px "Courier New"';
+        ctx.fillText('20,000', 68, 26);
+
+        ctx.fillStyle = '#888888';
+        ctx.font = '7px "Courier New"';
+        ctx.textAlign = 'center';
+        ctx.fillText('ROUND', w/2, 10);
+        ctx.fillStyle = '#00CED1';
+        ctx.font = '12px "Courier New"';
+        ctx.fillText('3', w/2, 28);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#888888';
+        ctx.font = '7px "Courier New"';
+        ctx.fillText('ENEMY', w - 8, 10);
+        ctx.fillStyle = '#FF4444';
+        ctx.font = '10px "Courier New"';
+        ctx.fillText('18', w - 8, 26);
+
+        // Lives
+        ctx.fillStyle = '#FFD700';
+        for (let i = 0; i < 3; i++) {
+            ctx.fillRect(130 + i * 12, 18, 8, 8);
+        }
+
+    } else if (canvas.id === 'tankC') {
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fillRect(0, 0, w, h);
+        const scale = 4;
+        const x = 64, y = 8;
+        // Detailed tank with shading
+        // Tracks
+        ctx.fillStyle = '#5D4E37';
+        ctx.fillRect(x, y+4, 4*scale, 8*scale);
+        ctx.fillRect(x+12*scale, y+4, 4*scale, 8*scale);
+        // Track details
+        ctx.fillStyle = '#3D2E17';
+        for (let i = 0; i < 4; i++) {
+            ctx.fillRect(x+1, y+5+i*8, 2, 4);
+            ctx.fillRect(x+13, y+5+i*8, 2, 4);
+        }
+        // Body base
+        ctx.fillStyle = '#B8860B';
+        ctx.fillRect(x+4*scale, y+4*scale, 8*scale, 8*scale);
+        // Body highlight
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(x+5*scale, y+5*scale, 6*scale, 6*scale);
+        // Turret
+        ctx.fillStyle = '#DAA520';
+        ctx.fillRect(x+6*scale, y-2*scale, 4*scale, 6*scale);
+        // Armor plates
+        ctx.fillStyle = '#FFA500';
+        ctx.fillRect(x+2*scale, y+6*scale, 2*scale, 4*scale);
+        ctx.fillRect(x+12*scale, y+6*scale, 2*scale, 4*scale);
+
+    } else if (canvas.id === 'enemyC') {
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fillRect(0, 0, w, h);
+        const enemies = [
+            {body: '#708090', detail: '#A9A9A9', turret: '#4A4A4A', name: 'SCOUT'},
+            {body: '#6A5ACD', detail: '#9370DB', turret: '#483D8B', name: 'ASSAULT'},
+            {body: '#2E8B57', detail: '#3CB371', turret: '#006400', name: 'HEAVY'},
+            {body: '#8B4513', detail: '#A0522D', turret: '#5D3A1A', name: 'TANK'}
+        ];
+        enemies.forEach((e, i) => {
+            const x = 16 + i * 60;
+            // Body
+            ctx.fillStyle = e.body;
+            ctx.fillRect(x, 8, 16, 16);
+            ctx.fillStyle = e.detail;
+            ctx.fillRect(x+2, 10, 12, 12);
+            // Turret
+            ctx.fillStyle = e.turret;
+            ctx.fillRect(x+4, 4, 8, 6);
+            // Tracks
+            ctx.fillStyle = '#333';
+            ctx.fillRect(x-3, 10, 3, 12);
+            ctx.fillRect(x+16, 10, 3, 12);
+            // Label
+            ctx.fillStyle = '#888';
+            ctx.font = '6px "Courier New"';
+            ctx.textAlign = 'center';
+            ctx.fillText(e.name, x+8, 40);
+        });
+
+    } else if (canvas.id === 'terrainC') {
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fillRect(0, 0, w, h);
+        // Multi-tone brick
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(8, 8, 24, 24);
+        ctx.fillStyle = '#A0522D';
+        ctx.fillRect(10, 10, 9, 9);
+        ctx.fillRect(21, 19, 9, 9);
+        ctx.fillStyle = '#CD853F';
+        ctx.fillRect(10, 21, 9, 9);
+        ctx.fillRect(21, 10, 9, 9);
+        ctx.fillStyle = '#5D3A1A';
+        ctx.strokeStyle = '#3D2A1A';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(8, 8, 24, 24);
+        // Steel with shine
+        ctx.fillStyle = '#696969';
+        ctx.fillRect(48, 8, 24, 24);
+        ctx.fillStyle = '#A9A9A9';
+        ctx.fillRect(50, 10, 8, 8);
+        ctx.fillRect(62, 18, 8, 8);
+        ctx.fillStyle = '#D3D3D3';
+        ctx.fillRect(52, 12, 4, 4);
+        // Water with animation
+        ctx.fillStyle = '#1E90FF';
+        ctx.fillRect(88, 8, 24, 24);
+        ctx.fillStyle = '#00CED1';
+        const wave = Math.sin(frame * 0.1) * 2;
+        ctx.fillRect(92, 14+wave, 8, 2);
+        ctx.fillRect(102, 18-wave, 8, 2);
+        // Forest with depth
+        ctx.fillStyle = '#006400';
+        ctx.fillRect(128, 8, 24, 24);
+        ctx.fillStyle = '#228B22';
+        ctx.fillRect(132, 12, 4, 14);
+        ctx.fillRect(140, 10, 4, 16);
+        ctx.fillStyle = '#32CD32';
+        ctx.fillRect(134, 8, 2, 6);
+        ctx.fillRect(142, 8, 2, 4);
+        // Ice with shine
+        ctx.fillStyle = '#E0FFFF';
+        ctx.fillRect(168, 8, 24, 24);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(172, 12, 6, 6);
+        ctx.fillRect(182, 18, 6, 6);
+        ctx.fillStyle = '#B0E0E6';
+        ctx.fillRect(170, 10, 2, 2);
+
+    } else if (canvas.id === 'baseC') {
+        ctx.fillStyle = '#1a1a2e';
+        ctx.fillRect(0, 0, w, h);
+        // Detailed base
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(36, 12, 32, 32);
+        // Brick pattern
+        ctx.fillStyle = '#A0522D';
+        ctx.fillRect(38, 14, 12, 8);
+        ctx.fillRect(54, 14, 12, 8);
+        ctx.fillRect(38, 26, 12, 8);
+        ctx.fillRect(54, 26, 12, 8);
+        ctx.fillRect(46, 20, 8, 6);
+        ctx.fillRect(62, 20, 4, 6);
+        // Eagle emblem
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(44, 18, 16, 16);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(46, 20, 12, 12);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(48, 22, 8, 8);
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(50, 14, 2, 6);
+        ctx.fillRect(54, 14, 4, 3);
+        ctx.fillStyle = '#FF0000';
+        ctx.fillRect(54, 14, 4, 3);
+    }
+}
+
+// ==================== ANIMATION LOOP ====================
+const canvases = [
+    'titleA', 'titleB', 'titleC',
+    'hudA', 'hudB', 'hudC',
+    'tankA', 'tankB', 'tankC',
+    'enemyA', 'enemyB', 'enemyC',
+    'terrainA', 'terrainB', 'terrainC',
+    'baseA', 'baseB', 'baseC'
+];
+
+let frame = 0;
+
+function render() {
+    canvases.forEach(id => {
+        const canvas = document.getElementById(id);
+        if (id.startsWith('title')) drawSchemeA(canvas, frame);
+        else if (id.startsWith('hud')) drawSchemeB(canvas, frame);
+        else if (id.startsWith('tank')) drawSchemeC(canvas, frame);
+        else if (id.startsWith('enemy')) drawSchemeA(canvas, frame);
+        else if (id.startsWith('terrain')) drawSchemeB(canvas, frame);
+        else if (id.startsWith('base')) drawSchemeC(canvas, frame);
+    });
+    frame++;
+    requestAnimationFrame(render);
+}
+
+// Init each canvas with correct scheme
+function initCanvas(id) {
+    const canvas = document.getElementById(id);
+    if (id.endsWith('A')) return () => drawSchemeA(canvas, frame);
+    if (id.endsWith('B')) return () => drawSchemeB(canvas, frame);
+    if (id.endsWith('C')) return () => drawSchemeC(canvas, frame);
+}
+
+canvases.forEach(id => {
+    const canvas = document.getElementById(id);
+    const scheme = id.charAt(id.length - 1);
+    if (scheme === 'A') {
+        // Scheme A - static, no animation needed for most
+    } else if (scheme === 'B') {
+        // Scheme B - uses frame for glow
+    } else if (scheme === 'C') {
+        // Scheme C - uses frame for wave animation
+    }
+});
+
+// Override render to properly dispatch
+const originalRender = render;
+render = function() {
+    canvases.forEach(id => {
+        const canvas = document.getElementById(id);
+        const lastChar = id.charAt(id.length - 1);
+        if (lastChar === 'A') drawSchemeA(canvas, frame);
+        else if (lastChar === 'B') drawSchemeB(canvas, frame);
+        else if (lastChar === 'C') drawSchemeC(canvas, frame);
+    });
+    frame++;
+    requestAnimationFrame(render);
+};
+
+render();
+</script>
+</body>
+</html>

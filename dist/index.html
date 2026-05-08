@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Battle City - 坦克大战</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+        }
+        #gameCanvas {
+            /* No border - matches FC original */
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+    </style>
+  <script type="module" crossorigin src="/assets/index-D7cvXTmD.js"></script>
+</head>
+<body>
+    <!-- 原版FC风格：UI直接绘制在游戏画面上方区域 -->
+    <canvas id="gameCanvas" width="256" height="240" style="width:512px;height:480px;image-rendering:pixelated;image-rendering:crisp-edges;"></canvas>
+</body>
+</html>
