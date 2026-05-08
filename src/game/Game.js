@@ -595,8 +595,12 @@ export class Game {
             b.x += DX[b.dir] * bulletSpeed;
             b.y += DY[b.dir] * bulletSpeed;
 
-            // 边界
-            if (b.x < 0 || b.x > WIDTH || b.y < 0 || b.y > HEIGHT) {
+            // 边界碰撞
+            if (b.x < 0 || b.x >= WIDTH || b.y < 0 || b.y >= HEIGHT) {
+                // 原版FC：子弹碰边界时有爆炸效果和音效
+                this.addExplosion(b.x, b.y);
+                this.addHitEffect(b.x, b.y, 'boundary', b.dir);
+                this.sound.playBoundaryHit();
                 this.playerBullets.splice(i, 1);
                 continue;
             }

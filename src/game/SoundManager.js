@@ -28,7 +28,7 @@ export class SoundManager {
     constructor() {
         this.ctx = null;
         this.enabled = true;
-        this.masterVolume = 0.8;
+        this.masterVolume = 0.3;
         this.bgmTimer = null;  // BGM循环定时器
         this.bgmPlaying = false;
         this.bgmNodes = [];    // BGM节点引用
@@ -594,6 +594,14 @@ export class SoundManager {
         osc.stop(ctx.currentTime + 0.8);
 
         this.createNoise(0.4, 0.6);
+    }
+
+    /**
+     * 播放子弹碰撞边界 (原版FC: 低沉撞击)
+     */
+    playBoundaryHit() {
+        // 原版: 低沉短促的噪音
+        this.createNoise(0.3, 0.5);
     }
 
     /**
