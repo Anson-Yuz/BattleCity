@@ -2224,6 +2224,29 @@ export class Game {
                 ctx.arc(px, py, 2 * (1 - progress), 0, Math.PI * 2);
                 ctx.fill();
             }
+        } else if (hit.type === 'boundary') {
+            // 边界碰撞效果 - 低沉撞击火花
+            const cx = hit.x;
+            const cy = hit.y;
+
+            // 中心白点闪烁
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.9})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5 * (1 - progress * 0.7), 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4个小型碎片向内弹
+            for (let i = 0; i < 4; i++) {
+                const angle = (i / 4) * Math.PI * 2 + hit.dir * Math.PI / 2;
+                const dist = (1 - progress) * 8;
+                const px = cx + Math.cos(angle) * dist;
+                const py = cy + Math.sin(angle) * dist;
+                const pSize = 3 * (1 - progress);
+                if (pSize > 0) {
+                    ctx.fillStyle = `rgba(200, 200, 200, ${alpha})`;
+                    ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
+                }
+            }
         }
 
         ctx.restore();
