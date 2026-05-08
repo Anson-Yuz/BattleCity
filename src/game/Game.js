@@ -129,7 +129,7 @@ export class Game {
         this.round = 0;
         this.score = 0;
         this.hiScore = parseInt(localStorage.getItem('bc_hi') || '0');
-        this.lives = 3;
+        this.lives = 5;
         this.hasSavedProgress = this.checkSavedProgress();
         this.continueSelected = false;
 
@@ -140,6 +140,7 @@ export class Game {
         this.enemyBullets = [];
         this.explosions = [];
         this.powerups = [];
+        this.hitEffects = [];  // 子弹击中时的视觉特效
         this.map = null;
         this.screenFlash = 0;  // 屏幕闪白计数器
 
@@ -207,7 +208,14 @@ export class Game {
             }
 
             if (e.key === 'p' || e.key === 'P') {
-                if (this.state === STATE.PLAYING) this.paused = !this.paused;
+                if (this.state === STATE.PLAYING) {
+                    this.paused = !this.paused;
+                    if (this.paused) {
+                        this.sound.stopBgm();  // 暂停时停止BGM
+                    } else {
+                        this.sound.playBgm();  // 恢复时重新播放BGM
+                    }
+                }
                 return;
             }
             if (e.key === 'r' || e.key === 'R') {
@@ -249,7 +257,7 @@ export class Game {
 
     resetGame() {
         this.score = 0;
-        this.lives = 3;
+        this.lives = 5;
         this.round = 0;
         this.state = STATE.TITLE;
         this.enemies = [];
@@ -301,6 +309,7 @@ export class Game {
         this.state = STATE.PLAYING;
         this.screenFlash = 0;
         this.initLevel();
+        this.sound.playBgm();  // 开始游戏BGM
     }
 
     nextRound() {
@@ -341,6 +350,7 @@ export class Game {
         this.enemyBullets = [];
         this.explosions = [];
         this.powerups = [];
+        this.hitEffects = [];  // 击中特效
 
         this.enemiesSpawned = 0;
         this.enemiesKilled = 0;
@@ -423,6 +433,7 @@ export class Game {
         this.updateEnemyBullets();
         this.updateSpawns();
         this.updateExplosions();
+        this.updateHitEffects();
         this.updatePowerups();
         this.updateBrickFlash();
         this.updateTimers();
@@ -608,6 +619,7 @@ export class Game {
                 }
                 if (hitSubBlocks > 0) {
                     this.addExplosion(b.x, b.y);
+                    this.addHitEffect(b.x, b.y, 'brick', b.dir);
                     this.sound.playHit();
                 }
                 continue;
@@ -619,6 +631,7 @@ export class Game {
                     // 穿钢弹继续飞行（不销毁）
                 } else {
                     this.addExplosion(b.x, b.y);
+                    this.addHitEffect(b.x, b.y, 'steel', b.dir);
                     this.playerBullets.splice(i, 1);
                     this.sound.playBulletHitSteel();
                 }
@@ -750,6 +763,7 @@ export class Game {
                     // 敌方子弹也按子块破坏（但始终只破坏1个）
                     this.hitBrickSubBlock(tx, ty, b.x, b.y, 1);
                     this.addExplosion(b.x, b.y);
+                    this.addHitEffect(b.x, b.y, 'brick', b.dir);
                     this.enemyBullets.splice(i, 1);
                     this.sound.playHit();
                     continue;
@@ -757,6 +771,7 @@ export class Game {
 
                 if (tile === T_STEEL) {
                     this.addExplosion(b.x, b.y);
+                    this.addHitEffect(b.x, b.y, 'steel', b.dir);
                     this.enemyBullets.splice(i, 1);
                     this.sound.playBulletHitSteel();
                     continue;
@@ -901,6 +916,16 @@ export class Game {
             const maxFrames = exp.type === 'base' ? 30 : 20;
             if (exp.frame > maxFrames) {
                 this.explosions.splice(i, 1);
+            }
+        }
+    }
+
+    // game-ui-elements.html §08: 击中特效更新
+    updateHitEffects() {
+        for (let i = this.hitEffects.length - 1; i >= 0; i--) {
+            this.hitEffects[i].frame++;
+            if (this.hitEffects[i].frame > 15) {  // 击中特效持续15帧
+                this.hitEffects.splice(i, 1);
             }
         }
     }
@@ -1062,6 +1087,7 @@ export class Game {
         if (this.lives <= 0) {
             this.player.alive = false;
             this.state = STATE.GAME_OVER;
+            this.sound.stopBgm();  // 停止BGM
             this.sound.playGameOver();
             if (this.score > this.hiScore) {
                 this.hiScore = this.score;
@@ -1083,6 +1109,17 @@ export class Game {
         if (type === 'base') {
             this.screenFlash = 6; // 约0.1秒@60fps
         }
+    }
+
+    /**
+     * 添加击中特效 (game-ui-elements.html §08 Hit Effects)
+     * @param {number} x - 击中位置X
+     * @param {number} y - 击中位置Y
+     * @param {string} hitType - 击中类型: 'brick', 'steel', 'water'
+     * @param {number} dir - 子弹方向
+     */
+    addHitEffect(x, y, hitType, dir = 0) {
+        this.hitEffects.push({ x, y, frame: 0, type: hitType, dir });
     }
 
     /**
@@ -1170,6 +1207,7 @@ export class Game {
     checkWin() {
         if (this.enemiesKilled >= this.totalEnemies && this.enemies.length === 0) {
             this.state = STATE.STAGE_CLEAR;
+            this.sound.stopBgm();  // 停止游戏BGM
             this.sound.playClear();
             // 保存当前进度
             this.saveProgress();
@@ -1179,6 +1217,7 @@ export class Game {
     checkLose() {
         if (!this.baseAlive) {
             this.state = STATE.GAME_OVER;
+            this.sound.stopBgm();  // 停止BGM
             this.sound.playGameOver();
             if (this.score > this.hiScore) {
                 this.hiScore = this.score;
@@ -1213,94 +1252,160 @@ export class Game {
     }
 
     renderTitle() {
-        // 使用精灵图绘制标题画面
-        const sm = this.spriteManager;
+        const ctx = this.ctx;
+        const W = WIDTH;
+        const H = HEIGHT;
 
-        if (sm && sm.loaded) {
-            // 使用精灵图绘制
+        // 背景渐变
+        const bgGrad = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, H);
+        bgGrad.addColorStop(0, '#1a1a25');
+        bgGrad.addColorStop(1, '#0a0a12');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
 
-            // 玩家坦克（黄色）- 居中偏左
-            sm.drawPlayerTank(88, 80, DIR_RIGHT, 0);
-
-            // 敌方坦克（红色）- 居中偏右
-            sm.drawEnemyTank(152, 80, 0, DIR_LEFT, 0);
-
-            // 标题 "BATTLE CITY" - 使用精灵图或回退
-            this.ctx.fillStyle = '#FFD700';
-            this.ctx.font = '16px "Press Start 2P", monospace';
-            this.ctx.textAlign = 'center';
-            this.ctx.fillText('BATTLE CITY', 128, 104);
-
-            // 1 PLAYER 选项
-            this.ctx.font = '8px "Press Start 2P", monospace';
-            if (Math.floor(this.frame / 30) % 2 === 0) {
-                this.ctx.fillStyle = '#FFF';
-                this.ctx.fillText('1 PLAYER', 128, 144);
-            }
-
-            // HI-SCORE 显示
-            this.ctx.fillStyle = '#FFF';
-            this.ctx.fillText('HI-SCORE', 128, 170);
-            this.ctx.fillText('20000', 128, 185);
-
-            // SCORE 显示
-            this.ctx.fillText('1-00', 128, 210);
-
-            // 版权信息
-            this.ctx.fillStyle = '#888';
-            this.ctx.font = '6px "Press Start 2P", monospace';
-            this.ctx.fillText('© 1980 1985 NAMCO LTD.', 128, 225);
-
-            // namcot 商标
-            this.ctx.fillStyle = '#666';
-            this.ctx.fillText('namcot', 128, 235);
-
-        } else {
-            // Fallback: 纯色绘制
-
-            // 玩家坦克（黄色）
-            this.ctx.fillStyle = '#FFD700';
-            this.ctx.fillRect(88, 80, 16, 16);
-            this.ctx.fillRect(84, 80, 4, 8);
-            this.ctx.fillRect(104, 80, 4, 8);
-            this.ctx.fillStyle = '#DAA520';
-            this.ctx.fillRect(92, 74, 4, 8);
-
-            // 敌方坦克（红色）
-            this.ctx.fillStyle = '#F44336';
-            this.ctx.fillRect(152, 80, 16, 16);
-            this.ctx.fillRect(148, 80, 4, 8);
-            this.ctx.fillRect(168, 80, 4, 8);
-            this.ctx.fillStyle = '#B71C1C';
-            this.ctx.fillRect(156, 74, 4, 8);
-
-            // 标题
-            this.ctx.fillStyle = '#FFD700';
-            this.ctx.font = '16px "Press Start 2P", monospace';
-            this.ctx.textAlign = 'center';
-            this.ctx.fillText('BATTLE CITY', 128, 104);
-
-            // 1 PLAYER
-            this.ctx.font = '8px "Press Start 2P", monospace';
-            if (Math.floor(this.frame / 30) % 2 === 0) {
-                this.ctx.fillStyle = '#FFF';
-                this.ctx.fillText('1 PLAYER', 128, 144);
-            }
-
-            // HI-SCORE
-            this.ctx.fillStyle = '#FFF';
-            this.ctx.fillText('HI-SCORE', 128, 170);
-            this.ctx.fillText('20000', 128, 185);
-
-            // SCORE
-            this.ctx.fillText('1-00', 128, 210);
-
-            // 版权
-            this.ctx.fillStyle = '#888';
-            this.ctx.font = '6px "Press Start 2P", monospace';
-            this.ctx.fillText('© 1980 1985 NAMCO LTD.', 128, 225);
-            this.ctx.fillText('namcot', 128, 235);
+        // 扫描线效果
+        ctx.fillStyle = 'rgba(0,0,0,0.1)';
+        for (let y = 0; y < H; y += 4) {
+            ctx.fillRect(0, y, W, 2);
         }
+
+        // ===== 金属立体标题 =====
+        const titleY = 65;
+        const titleSize = 28;
+
+        // 绘制"BATTLE"
+        ctx.save();
+        ctx.textAlign = 'center';
+
+        // BATTLE 阴影层
+        ctx.fillStyle = '#1a1a1a';
+        ctx.font = `bold ${titleSize}px "Press Start 2P", monospace`;
+        ctx.fillText('BATTLE', W/2, titleY + 3);
+
+        // BATTLE 金属渐变
+        const battleGrad = ctx.createLinearGradient(0, titleY - titleSize, 0, titleY + 5);
+        battleGrad.addColorStop(0, '#ffffff');
+        battleGrad.addColorStop(0.3, '#e0e0e0');
+        battleGrad.addColorStop(0.5, '#c0c0c0');
+        battleGrad.addColorStop(0.7, '#a0a0a0');
+        battleGrad.addColorStop(1, '#808080');
+        ctx.fillStyle = battleGrad;
+        ctx.fillText('BATTLE', W/2, titleY);
+
+        // BATTLE 高光
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.font = `bold ${titleSize}px "Press Start 2P", monospace`;
+        ctx.fillText('BATTLE', W/2, titleY - 2);
+
+        // CITY 阴影层
+        ctx.fillStyle = '#1a1a1a';
+        ctx.fillText('CITY', W/2, titleY + titleSize + 8);
+
+        // CITY 金属渐变
+        const cityGrad = ctx.createLinearGradient(0, titleY + titleSize - 10, 0, titleY + titleSize + 18);
+        cityGrad.addColorStop(0, '#ffffff');
+        cityGrad.addColorStop(0.3, '#e0e0e0');
+        cityGrad.addColorStop(0.5, '#c0c0c0');
+        cityGrad.addColorStop(0.7, '#a0a0a0');
+        cityGrad.addColorStop(1, '#808080');
+        ctx.fillStyle = cityGrad;
+        ctx.fillText('CITY', W/2, titleY + titleSize + 5);
+
+        // CITY 高光
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.fillText('CITY', W/2, titleY + titleSize + 3);
+
+        ctx.restore();
+
+        // ===== 1985 副标题 =====
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#666';
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.fillText('1985', W/2, titleY + titleSize + 28);
+        ctx.restore();
+
+        // ===== HI-SCORE =====
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#888';
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillText('HI-SCORE', W/2, 165);
+        ctx.fillStyle = '#FFF';
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.fillText('20000', W/2, 182);
+        ctx.restore();
+
+        // ===== 菜单选项 =====
+        ctx.save();
+        ctx.textAlign = 'center';
+        const menuY = 210;
+        const blinkOn = Math.floor(this.frame / 25) % 2 === 0;
+
+        // 1 PLAYER（选中）
+        ctx.fillStyle = blinkOn ? '#FFF' : '#888';
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillText('1 PLAYER', W/2, menuY);
+
+        // 2 PLAYERS
+        ctx.fillStyle = '#666';
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillText('2 PLAYERS', W/2, menuY + 22);
+        ctx.restore();
+
+        // ===== PRESS SPACE =====
+        ctx.save();
+        ctx.textAlign = 'center';
+        const spaceY = menuY + 60;
+        if (blinkOn) {
+            ctx.fillStyle = '#888';
+            ctx.font = '7px "Press Start 2P", monospace';
+            ctx.fillText('PRESS SPACE', W/2, spaceY);
+        }
+        ctx.restore();
+
+        // ===== 版权信息 =====
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#444';
+        ctx.font = '5px "Press Start 2P", monospace';
+        ctx.fillText('© BANDAI 1985', W/2, H - 25);
+        ctx.restore();
+    }
+
+    // 标题画面坦克绘制辅助函数
+    drawTitleTank(x, y, color, dir) {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(dir * Math.PI / 2);
+
+        const darker = this.shadeColor(color, -30);
+        const lighter = this.shadeColor(color, 30);
+
+        // 履带
+        ctx.fillStyle = darker;
+        ctx.fillRect(-12, -10, 4, 20);
+        ctx.fillRect(8, -10, 4, 20);
+
+        // 车身
+        ctx.fillStyle = color;
+        ctx.fillRect(-7, -7, 14, 14);
+
+        // 炮管
+        ctx.fillStyle = lighter;
+        ctx.fillRect(-2, -14, 4, 8);
+
+        ctx.restore();
+    }
+
+    shadeColor(color, percent) {
+        const num = parseInt(color.replace('#', ''), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+        const G = Math.max(0, Math.min(255, (num >> 8 & 0x00FF) + amt));
+        const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+        return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
     }
 
     renderRoundStart() {
@@ -1423,6 +1528,11 @@ export class Game {
         // 爆炸
         for (const exp of this.explosions) {
             this.renderExplosion(exp);
+        }
+
+        // 击中特效 (game-ui-elements.html §08 Hit Effects)
+        for (const hit of this.hitEffects) {
+            this.renderHitEffect(hit);
         }
 
         // 霓虹灯效果：全屏闪白
@@ -1748,144 +1858,366 @@ export class Game {
     }
 
     _drawPlayerFallback(x, y, dir) {
-        // 霓虹灯效果：金色光晕
-        this.ctx.shadowColor = '#FFD700';
-        this.ctx.shadowBlur = 8;
+        // 使用沙漠沙色 #c19a6b (按 tank-ui-designs-v2.html)
+        const color = '#c19a6b';
+        const darker = this.shadeColor(color, -30);
+        const lighter = this.shadeColor(color, 30);
+        const cx = x + 8, cy = y + 8;
+        this.ctx.save();
+        this.ctx.translate(cx, cy);
+        this.ctx.rotate(dir * Math.PI / 2);
 
-        // 原版FC黄色玩家坦克
-        this.ctx.fillStyle = '#FFD700';
-        if (dir === DIR_UP) {
-            this.ctx.fillRect(x+2, y+2, 12, 12);
-            this.ctx.fillStyle = '#DAA520';
-            this.ctx.fillRect(x, y+2, 3, 12);
-            this.ctx.fillRect(x+13, y+2, 3, 12);
-            this.ctx.fillStyle = '#B8860B';
-            this.ctx.fillRect(x+6, y-4, 4, 8);
-        } else if (dir === DIR_DOWN) {
-            this.ctx.fillRect(x+2, y+2, 12, 12);
-            this.ctx.fillStyle = '#DAA520';
-            this.ctx.fillRect(x, y+2, 3, 12);
-            this.ctx.fillRect(x+13, y+2, 3, 12);
-            this.ctx.fillStyle = '#B8860B';
-            this.ctx.fillRect(x+6, y+12, 4, 8);
-        } else if (dir === DIR_LEFT) {
-            this.ctx.fillRect(x+2, y+2, 12, 12);
-            this.ctx.fillStyle = '#DAA520';
-            this.ctx.fillRect(x+2, y, 12, 3);
-            this.ctx.fillRect(x+2, y+13, 12, 3);
-            this.ctx.fillStyle = '#B8860B';
-            this.ctx.fillRect(x-4, y+6, 8, 4);
-        } else {
-            this.ctx.fillRect(x+2, y+2, 12, 12);
-            this.ctx.fillStyle = '#DAA520';
-            this.ctx.fillRect(x+2, y, 12, 3);
-            this.ctx.fillRect(x+2, y+13, 12, 3);
-            this.ctx.fillStyle = '#B8860B';
-            this.ctx.fillRect(x+12, y+6, 8, 4);
+        // 履带部分
+        this.ctx.fillStyle = darker;
+        this.ctx.fillRect(-14, -12, 5, 24);
+        this.ctx.fillRect(9, -12, 5, 24);
+
+        // 履带细节
+        this.ctx.fillStyle = color;
+        const trackOffset = (this.frame % 4) * 2;
+        for (let i = -2; i <= 2; i++) {
+            this.ctx.fillRect(-13, i * 5 + trackOffset - 2, 3, 3);
+            this.ctx.fillRect(10, i * 5 + trackOffset - 2, 3, 3);
         }
 
-        // 重置光晕
-        this.ctx.shadowBlur = 0;
+        // 车身主体
+        this.ctx.fillStyle = color;
+        this.ctx.fillRect(-9, -9, 18, 18);
+        this.ctx.fillStyle = darker;
+        this.ctx.fillRect(-9, -9, 18, 3);
+        this.ctx.fillRect(-9, 6, 18, 3);
+        this.ctx.fillStyle = lighter;
+        this.ctx.fillRect(-7, -7, 14, 2);
+
+        // 炮塔底座
+        this.ctx.fillStyle = darker;
+        this.ctx.fillRect(-6, -6, 12, 12);
+
+        // 炮管
+        this.ctx.fillStyle = color;
+        this.ctx.fillRect(-2, -16, 4, 12);
+        this.ctx.fillStyle = lighter;
+        this.ctx.fillRect(-2, -16, 4, 2);
+        this.ctx.fillStyle = darker;
+        this.ctx.fillRect(-2, -6, 4, 2);
+
+        // 炮塔舱口
+        this.ctx.fillStyle = lighter;
+        this.ctx.fillRect(-3, -3, 6, 6);
+
+        this.ctx.restore();
     }
 
     _drawEnemyFallback(x, y, type, dir, isFlashing) {
-        const colors = ['#808080', '#00BFFF', '#32CD32', '#4169E1', '#FF0000'];
-        const glowColors = ['#808080', '#00BFFF', '#32CD32', '#4169E1', '#FF0000'];
-        let color = colors[type] || '#808080';
-        // 红色闪烁状态：1帧正常色+1帧纯红交替
-        if (isFlashing) color = '#FF0000';
+        // 统一使用复古灰 #888888 (按 tank-ui-designs-v2.html)
+        const color = '#888888';
+        const darker = this.shadeColor(color, -30);
+        const lighter = this.shadeColor(color, 30);
+        const cx = x + 8, cy = y + 8;
+        this.ctx.save();
+        this.ctx.translate(cx, cy);
+        this.ctx.rotate(dir * Math.PI / 2);
 
-        // 霓虹灯效果：对应颜色光晕
-        this.ctx.shadowColor = glowColors[type] || '#808080';
-        this.ctx.shadowBlur = 6;
+        // 履带部分
+        this.ctx.fillStyle = darker;
+        this.ctx.fillRect(-14, -12, 5, 24);
+        this.ctx.fillRect(9, -12, 5, 24);
 
+        // 履带细节
         this.ctx.fillStyle = color;
-        this.ctx.fillRect(x+2, y+2, 12, 12);
-        this.ctx.fillStyle = '#333';
-        this.ctx.fillRect(x, y+2, 3, 12);
-        this.ctx.fillRect(x+13, y+2, 3, 12);
-        if (dir === DIR_UP) this.ctx.fillRect(x+6, y-4, 4, 10);
-        else if (dir === DIR_DOWN) this.ctx.fillRect(x+6, y+10, 4, 10);
-        else if (dir === DIR_LEFT) this.ctx.fillRect(x-4, y+6, 10, 4);
-        else this.ctx.fillRect(x+10, y+6, 10, 4);
+        const trackOffset = (this.frame % 4) * 2;
+        for (let i = -2; i <= 2; i++) {
+            this.ctx.fillRect(-13, i * 5 + trackOffset - 2, 3, 3);
+            this.ctx.fillRect(10, i * 5 + trackOffset - 2, 3, 3);
+        }
 
-        // 重置光晕
-        this.ctx.shadowBlur = 0;
+        // 车身主体
+        this.ctx.fillStyle = color;
+        this.ctx.fillRect(-9, -9, 18, 18);
+        this.ctx.fillStyle = darker;
+        this.ctx.fillRect(-9, -9, 18, 3);
+        this.ctx.fillRect(-9, 6, 18, 3);
+        this.ctx.fillStyle = lighter;
+        this.ctx.fillRect(-7, -7, 14, 2);
+
+        // 炮塔底座
+        this.ctx.fillStyle = darker;
+        this.ctx.fillRect(-6, -6, 12, 12);
+
+        // 炮管
+        this.ctx.fillStyle = color;
+        this.ctx.fillRect(-2, -16, 4, 12);
+        this.ctx.fillStyle = lighter;
+        this.ctx.fillRect(-2, -16, 4, 2);
+        this.ctx.fillStyle = darker;
+        this.ctx.fillRect(-2, -6, 4, 2);
+
+        // 炮塔舱口
+        this.ctx.fillStyle = lighter;
+        this.ctx.fillRect(-3, -3, 6, 6);
+
+        this.ctx.restore();
+    }
+
+    shadeColor(color, percent) {
+        const num = parseInt(color.replace('#', ''), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+        const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+        const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+        return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
     }
 
     renderExplosion(exp) {
         const isBase = exp.type === 'base';
-
-        // 尝试使用sprite绘制爆炸
-        if (this.spriteManager && this.spriteManager.loaded) {
-            // 霓虹灯效果：爆炸橙色光晕
-            this.ctx.shadowColor = '#FFA500';
-            this.ctx.shadowBlur = isBase ? 12 : 8;
-            this.spriteManager.drawExplosion(exp.x, exp.y, exp.frame, exp.type);
-            this.ctx.shadowBlur = 0;
-            return;
-        }
-
         const maxFrames = isBase ? 30 : 20;
-        const scale = isBase ? 2 : 1;  // 基地爆炸更大
+        const scale = isBase ? 2 : 1;
         const t = exp.frame;
 
-        // 阶段1: 白色闪光核心 (帧1-3)
-        if (t < 3) {
-            const size = 6 * scale * (t === 0 ? 1 : 0.5 + t * 0.2);
-            this.ctx.fillStyle = '#FFF';
-            this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
-            // 添加闪光粒子
-            for (let i = 0; i < 4; i++) {
-                const angle = (i * 90 + t * 30) * Math.PI / 180;
-                const dist = t * 3 * scale;
-                const px = exp.x + Math.cos(angle) * dist;
-                const py = exp.y + Math.sin(angle) * dist;
-                this.ctx.fillRect(px - 2, py - 2, 4, 4);
-            }
-        }
-        // 阶段2: 橙色核心扩展 + 粒子 (帧4-10)
-        else if (t < 10) {
-            const size = (t - 3) * 3 * scale;
-            this.ctx.fillStyle = '#FFA500';
-            this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
-            // 4个粒子向外飞散
-            for (let i = 0; i < 4; i++) {
-                const angle = (i * 90 + 45) * Math.PI / 180;
-                const dist = (t - 3) * 4 * scale;
-                const px = exp.x + Math.cos(angle) * dist;
-                const py = exp.y + Math.sin(angle) * dist;
-                const pSize = Math.max(2, (10 - t) * scale);
-                this.ctx.fillStyle = '#FFCC00';
-                this.ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
-            }
-        }
-        // 阶段3: 红色外焰 (帧11-16)
-        else if (t < 16) {
-            const size = (16 - t) * 3 * scale;
-            this.ctx.fillStyle = '#FF4500';
-            this.ctx.fillRect(exp.x - size/2, exp.y - size/2, size, size);
-            // 粒子继续扩散
-            for (let i = 0; i < 4; i++) {
-                const angle = (i * 90 + 45) * Math.PI / 180;
-                const dist = (t - 3) * 4 * scale;
-                const px = exp.x + Math.cos(angle) * dist;
-                const py = exp.y + Math.sin(angle) * dist;
-                const alpha = (16 - t) / 5;
-                this.ctx.fillStyle = `rgba(255, 69, 0, ${alpha})`;
-                const pSize = Math.max(2, (16 - t) * scale);
-                this.ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
-            }
-        }
-        // 阶段4: 灰色烟雾残留 (帧17-20, 基地爆炸到30)
-        else if (t < maxFrames) {
-            const alpha = Math.max(0, (maxFrames - t) / (maxFrames - 16));
-            const size = (isBase ? 24 : 16) * alpha * scale;
-            this.ctx.fillStyle = `rgba(100, 100, 100, ${alpha * 0.5})`;
+        // game-ui-elements.html §08: 4阶段渐进式爆炸动画
+        // 阶段1: 白色闪光核心 (帧0-4)
+        if (t < 4) {
+            const progress = t / 4;
+            const radius = (4 + progress * 8) * scale;
+
+            // 径向渐变核心
+            const gradient = this.ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, radius);
+            gradient.addColorStop(0, `rgba(255, 255, 200, ${1 - progress * 0.5})`);
+            gradient.addColorStop(0.4, `rgba(255, 200, 100, ${1 - progress * 0.5})`);
+            gradient.addColorStop(1, `rgba(255, 100, 0, 0)`);
+
+            this.ctx.fillStyle = gradient;
             this.ctx.beginPath();
-            this.ctx.arc(exp.x, exp.y, size/2, 0, Math.PI * 2);
+            this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
+            this.ctx.fill();
+
+            // 8个闪光粒子向外扩散
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2 + progress * 0.5;
+                const dist = progress * 12 * scale;
+                const px = exp.x + Math.cos(angle) * dist;
+                const py = exp.y + Math.sin(angle) * dist;
+                const pSize = (3 - progress * 2) * scale;
+                this.ctx.fillStyle = `rgba(255, 255, 150, ${1 - progress})`;
+                this.ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
+            }
+        }
+        // 阶段2: 橙色扩展 + 碎片飞散 (帧5-12)
+        else if (t < 12) {
+            const progress = (t - 4) / 8;
+            const radius = (8 + progress * 10) * scale;
+
+            // 橙色到红色渐变
+            const gradient = this.ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, radius);
+            gradient.addColorStop(0, `rgba(255, 200, 50, ${1 - progress * 0.3})`);
+            gradient.addColorStop(0.5, `rgba(255, 120, 0, ${1 - progress * 0.5})`);
+            gradient.addColorStop(1, `rgba(200, 50, 0, 0)`);
+
+            this.ctx.fillStyle = gradient;
+            this.ctx.beginPath();
+            this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
+            this.ctx.fill();
+
+            // 方块碎片飞散
+            const numDebris = 6 + Math.floor(progress * 4);
+            for (let i = 0; i < numDebris; i++) {
+                const angle = (i / numDebris) * Math.PI * 2 + progress * 2;
+                const dist = progress * 20 * scale;
+                const px = exp.x + Math.cos(angle) * dist;
+                const py = exp.y + Math.sin(angle) * dist;
+                const dSize = (4 - progress * 2) * scale;
+                this.ctx.fillStyle = `rgba(255, ${150 - progress * 80}, 50, ${1 - progress * 0.7})`;
+                this.ctx.fillRect(px - dSize/2, py - dSize/2, dSize, dSize);
+            }
+        }
+        // 阶段3: 红色外焰收缩 (帧13-18)
+        else if (t < 18) {
+            const progress = (t - 12) / 6;
+            const radius = (18 - progress * 10) * scale;
+
+            // 红色渐变消失
+            const gradient = this.ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, radius);
+            gradient.addColorStop(0, `rgba(255, 100, 0, ${0.6 - progress * 0.4})`);
+            gradient.addColorStop(0.6, `rgba(200, 50, 0, ${0.4 - progress * 0.3})`);
+            gradient.addColorStop(1, `rgba(150, 0, 0, 0)`);
+
+            this.ctx.fillStyle = gradient;
+            this.ctx.beginPath();
+            this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
+            this.ctx.fill();
+
+            // 残余粒子继续扩散
+            for (let i = 0; i < 4; i++) {
+                const angle = (i / 4) * Math.PI * 2 + 0.5;
+                const dist = (12 + progress * 8) * scale;
+                const px = exp.x + Math.cos(angle) * dist;
+                const py = exp.y + Math.sin(angle) * dist;
+                const pSize = (2 - progress) * scale;
+                if (pSize > 0) {
+                    this.ctx.fillStyle = `rgba(255, 80, 0, ${0.5 - progress * 0.5})`;
+                    this.ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
+                }
+            }
+        }
+        // 阶段4: 灰色烟雾消散 (帧19-30)
+        else if (t < maxFrames) {
+            const progress = (t - 18) / (maxFrames - 18);
+            const alpha = Math.max(0, 0.4 - progress * 0.4);
+            const radius = (8 + progress * 8) * scale;
+
+            // 灰色烟雾
+            const gradient = this.ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, radius);
+            gradient.addColorStop(0, `rgba(120, 120, 120, ${alpha})`);
+            gradient.addColorStop(1, `rgba(80, 80, 80, 0)`);
+
+            this.ctx.fillStyle = gradient;
+            this.ctx.beginPath();
+            this.ctx.arc(exp.x, exp.y, radius, 0, Math.PI * 2);
             this.ctx.fill();
         }
+    }
+
+    /**
+     * 渲染击中特效 (game-ui-elements.html §08 Hit Effects)
+     * @param {Object} hit - 击中特效对象 {x, y, frame, type, dir}
+     */
+    renderHitEffect(hit) {
+        const ctx = this.ctx;
+        const t = hit.frame;
+        const maxFrames = 15;
+        const progress = t / maxFrames;
+        const alpha = 1 - progress;
+
+        ctx.save();
+
+        if (hit.type === 'brick') {
+            // 墙壁碎裂效果 - 向外扩散的碎片
+            const cx = hit.x;
+            const cy = hit.y;
+
+            // 中心闪光
+            const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, 10 * (1 - progress * 0.5));
+            gradient.addColorStop(0, `rgba(200, 180, 160, ${alpha * 0.8})`);
+            gradient.addColorStop(1, `rgba(180, 80, 40, 0)`);
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 10 * (1 - progress * 0.5), 0, Math.PI * 2);
+            ctx.fill();
+
+            // 6个碎块向外飞散
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2 + 0.3;
+                const dist = progress * 15 + Math.random() * 3;
+                const px = cx + Math.cos(angle) * dist;
+                const py = cy + Math.sin(angle) * dist + progress * 8;  // 重力下落
+                const pSize = (4 - progress * 2) * (0.8 + Math.random() * 0.4);
+                if (pSize > 0) {
+                    ctx.fillStyle = `rgba(180, 80, 40, ${alpha})`;
+                    ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize * 0.6);
+                }
+            }
+
+            // 尘埃粒子
+            for (let i = 0; i < 4; i++) {
+                const angle = (i / 4) * Math.PI * 2 + 0.7;
+                const dist = progress * 10;
+                const px = cx + Math.cos(angle) * dist;
+                const py = cy + Math.sin(angle) * dist;
+                ctx.fillStyle = `rgba(150, 120, 100, ${alpha * 0.5})`;
+                ctx.fillRect(px - 2, py - 2, 3, 3);
+            }
+        } else if (hit.type === 'steel') {
+            // 钢铁弹开效果 - 圆环冲击波
+            const cx = hit.x;
+            const cy = hit.y;
+
+            // 中心白点
+            ctx.fillStyle = `rgba(255, 255, 200, ${alpha * 0.8})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4 * (1 - progress), 0, Math.PI * 2);
+            ctx.fill();
+
+            // 冲击波圆环
+            ctx.strokeStyle = `rgba(200, 200, 200, ${alpha})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6 + progress * 15, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 12个金属火花向外飞散
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12) * Math.PI * 2 + progress * 2;
+                const dist = progress * 20;
+                const px = cx + Math.cos(angle) * dist;
+                const py = cy + Math.sin(angle) * dist;
+                const pSize = 3 * (1 - progress * 0.5);
+                ctx.fillStyle = `rgba(255, ${150 + Math.random() * 100}, 0, ${alpha})`;
+                ctx.fillRect(px - pSize/2, py - pSize/2, pSize, pSize);
+            }
+        } else if (hit.type === 'steel_crack') {
+            // 穿甲裂纹效果 - 放射状裂纹
+            const cx = hit.x;
+            const cy = hit.y;
+
+            // 中心火光
+            const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, 8);
+            gradient.addColorStop(0, `rgba(255, 200, 100, ${alpha})`);
+            gradient.addColorStop(1, `rgba(255, 100, 50, 0)`);
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 6条裂纹向外扩展
+            ctx.strokeStyle = `rgba(255, 100, 50, ${alpha})`;
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 6; i++) {
+                const angle = (i / 6) * Math.PI * 2;
+                const len = 8 + progress * 15;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(angle) * len, cy + Math.sin(angle) * len);
+                ctx.stroke();
+            }
+
+            // 中心热点
+            ctx.fillStyle = `rgba(255, 255, 200, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (hit.type === 'water') {
+            // 水花效果 - 同心圆波纹
+            const cx = hit.x;
+            const cy = hit.y;
+
+            // 多层波纹
+            for (let ring = 0; ring < 3; ring++) {
+                const ringProgress = Math.max(0, progress - ring * 0.15);
+                if (ringProgress > 0 && ringProgress < 1) {
+                    const radius = ringProgress * 12;
+                    const ringAlpha = (1 - ringProgress) * alpha;
+                    ctx.strokeStyle = `rgba(100, 150, 255, ${ringAlpha})`;
+                    ctx.lineWidth = 2 - ringProgress;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+
+            // 水滴粒子
+            for (let i = 0; i < 4; i++) {
+                const angle = (i / 4) * Math.PI * 2 + 0.5;
+                const dist = progress * 8;
+                const px = cx + Math.cos(angle) * dist;
+                const py = cy + Math.sin(angle) * dist;
+                ctx.fillStyle = `rgba(150, 200, 255, ${alpha * 0.7})`;
+                ctx.beginPath();
+                ctx.arc(px, py, 2 * (1 - progress), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        ctx.restore();
     }
 
     renderPause() {
