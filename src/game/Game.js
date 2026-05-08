@@ -33,11 +33,11 @@ const E_LIGHT = 0, E_SPEED = 1, E_MEDIUM = 2, E_HEAVY = 3, E_RED = 4;
 
 // ========== 敌人属性表（原版FC数据） ==========
 const ENEMY_DATA = [
-    { hp: 1, speed: 1.5, score: 100, color: '#808080' },   // E_LIGHT 原版FC速度1.5
-    { hp: 1, speed: 2.5, score: 200, color: '#00BFFF' },   // E_SPEED 原版FC速度2.5
-    { hp: 2, speed: 1.5, score: 300, color: '#32CD32' },   // E_MEDIUM 原版FC速度1.5
-    { hp: 3, speed: 1.0, score: 400, color: '#4169E1' },   // E_HEAVY 原版FC速度1.0
-    { hp: 1, speed: 1.5, score: 100, color: '#FF0000' }    // E_RED 原版FC速度1.5
+    { hp: 1, speed: 0.8, score: 100, color: '#808080' },   // E_LIGHT 原版FC速度1.0
+    { hp: 1, speed: 1.2, score: 200, color: '#00BFFF' },   // E_SPEED 原版FC速度1.5
+    { hp: 2, speed: 0.8, score: 300, color: '#32CD32' },   // E_MEDIUM 原版FC速度1.0
+    { hp: 3, speed: 0.5, score: 400, color: '#4169E1' },   // E_HEAVY 原版FC速度0.5
+    { hp: 1, speed: 0.8, score: 100, color: '#FF0000' }    // E_RED 原版FC速度1.0
 ];
 
 // ========== 敌人固定出生配比（原版FC前三关） ==========
@@ -508,14 +508,23 @@ export class Game {
             // 非冰面，正常移动 - 分离X/Y碰撞检测（滑壁效果）
             p.slideDir = -1;  // 清除滑动状态
 
+            // 移动间隔控制（原版FC节奏，每2帧移动1像素）
+            p.moveInterval = (p.moveInterval || 0) + 1;
+            if (p.moveInterval >= 2) {
+                p.moveInterval = 0;
+            }
+
             if (dx !== 0 || dy !== 0) {
                 p.dir = newDir;
                 // 分离检测：可以分别沿X或Y方向滑动
-                if (dx !== 0 && !this.collidesMap(p.x + dx, p.y, 12, 12)) {
-                    p.x += dx;
-                }
-                if (dy !== 0 && !this.collidesMap(p.x, p.y + dy, 12, 12)) {
-                    p.y += dy;
+                // 只有在移动间隔到达时才实际移动
+                if (p.moveInterval === 0) {
+                    if (dx !== 0 && !this.collidesMap(p.x + dx, p.y, 12, 12)) {
+                        p.x += dx;
+                    }
+                    if (dy !== 0 && !this.collidesMap(p.x, p.y + dy, 12, 12)) {
+                        p.y += dy;
+                    }
                 }
                 // 边界限制
                 p.x = Math.max(TILE, Math.min(p.x, (GRID_W - 2) * TILE));
@@ -677,6 +686,14 @@ export class Game {
                 // 在冰面上且没有滑动方向，随机选择一个方向开始滑动
                 e.slideDir = Math.floor(Math.random() * 4);
             }
+
+            // 移动间隔控制（原版FC节奏）
+            e.moveInterval = (e.moveInterval || 0) + 1;
+            const moveThreshold = Math.max(2, 3 - ENEMY_DATA[e.type].speed);  // 速度越快，间隔越短
+            if (e.moveInterval < moveThreshold) {
+                continue;  // 跳过本次移动
+            }
+            e.moveInterval = 0;
 
             // 移动
             const speed = ENEMY_DATA[e.type].speed;
@@ -858,16 +875,18 @@ export class Game {
                     const spawnIdx = this.enemiesSpawned % 4;
                     const sp = SPAWN_POINTS[spawnIdx];
 
+                    // 检查出生点是否可用于16x16坦克（检查周围1格范围）
+                    if (!this.isSpawnPointClear(sp.x, sp.y)) {
+                        // 出生点不空，跳过本次生成
+                        continue;
+                    }
+
                     // 原版FC: 敌人出生时会破坏出生点的砖墙
-                    // 检查并清理出生点障碍物
                     const spawnTile = this.map[sp.y][sp.x];
                     if (spawnTile === T_BRICK) {
                         // 清除砖墙
                         this.map[sp.y][sp.x] = T_EMPTY;
                         this.brickState[sp.y][sp.x] = null;
-                    } else if (spawnTile === T_STEEL || spawnTile === T_WATER) {
-                        // 钢铁和水不能清除，跳过本次生成
-                        continue;
                     }
 
                     // 从固定队列中取类型（原版FC前三关固定配比）
@@ -929,6 +948,32 @@ export class Game {
             if (tile === T_BRICK || tile === T_STEEL || tile === T_WATER) return true;
         }
         return false;
+    }
+
+    /**
+     * 检查出生点是否可用于16x16坦克生成
+     * 检查出生点及其周围1格范围内是否有不可通行的墙体
+     */
+    isSpawnPointClear(spX, spY) {
+        // 检查出生点周围2x2区域（因为坦克是16x16，占1格但需要空间）
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                const checkX = spX + dx;
+                const checkY = spY + dy;
+
+                // 边界检查
+                if (checkX < 0 || checkX >= GRID_W || checkY < 0 || checkY >= GRID_H) {
+                    return false;
+                }
+
+                const tile = this.map[checkY][checkX];
+                // 砖墙、钢铁、水不能通行
+                if (tile === T_BRICK || tile === T_STEEL || tile === T_WATER) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     updateExplosions() {
