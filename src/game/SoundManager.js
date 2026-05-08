@@ -143,23 +143,29 @@ export class SoundManager {
         let drumIndex = 0;
         let beatCount = 0;
 
-        // 主旋律循环
+        // 主旋律循环 - 使用triangle更柔和
         const playMelody = () => {
             if (!this.bgmPlaying) return;
 
             const [freq, duration] = this.BGM_MELODY[melodyIndex];
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
+            const filter = ctx.createBiquadFilter();
 
-            osc.type = 'square';
+            osc.type = 'triangle';
             osc.frequency.value = freq;
 
+            // 低通滤波减少尖锐高频
+            filter.type = 'lowpass';
+            filter.frequency.value = 2000;
+
             const now = ctx.currentTime;
-            gain.gain.setValueAtTime(0.1 * this.masterVolume, now);
-            gain.gain.setValueAtTime(0.1 * this.masterVolume, now + duration/1000 * 0.8);
+            gain.gain.setValueAtTime(0.15 * this.masterVolume, now);
+            gain.gain.setValueAtTime(0.15 * this.masterVolume, now + duration/1000 * 0.8);
             gain.gain.exponentialRampToValueAtTime(0.001, now + duration/1000);
 
-            osc.connect(gain);
+            osc.connect(filter);
+            filter.connect(gain);
             gain.connect(ctx.destination);
 
             osc.start(now);
@@ -170,7 +176,7 @@ export class SoundManager {
             melodyIndex = (melodyIndex + 1) % this.BGM_MELODY.length;
         };
 
-        // 低音线循环
+        // 低音线循环 - 增强低音
         const playBass = () => {
             if (!this.bgmPlaying) return;
 
@@ -182,7 +188,7 @@ export class SoundManager {
             osc.frequency.value = freq;
 
             const now = ctx.currentTime;
-            gain.gain.setValueAtTime(0.15 * this.masterVolume, now);
+            gain.gain.setValueAtTime(0.25 * this.masterVolume, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + duration/1000);
 
             osc.connect(gain);
@@ -222,8 +228,8 @@ export class SoundManager {
 
                 this.bgmNodes.push({ osc, gain });
             } else if (drumType === 1) { // SNARE
-                // 噪声成分 - 更柔和
-                const bufferSize = ctx.sampleRate * 0.15;
+                // 噪声成分 - 减少高频
+                const bufferSize = ctx.sampleRate * 0.2;
                 const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
                 const data = buffer.getChannelData(0);
                 for (let i = 0; i < bufferSize; i++) {
@@ -235,10 +241,10 @@ export class SoundManager {
                 const filter = ctx.createBiquadFilter();
 
                 noise.buffer = buffer;
-                filter.type = 'highpass';
+                filter.type = 'lowpass';
                 filter.frequency.value = 3000;
 
-                noiseGain.gain.setValueAtTime(0.12 * this.masterVolume, now);
+                noiseGain.gain.setValueAtTime(0.1 * this.masterVolume, now);
                 noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
 
                 noise.connect(filter);
