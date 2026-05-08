@@ -1390,14 +1390,6 @@ export class Game {
             }
         }
 
-        // 立即更新碰撞体：检查是否所有子块都已消失（包括闪烁中）
-        // 状态0=已消失, 状态1=存在, 状态2=闪烁中(即将消失)
-        const allDestroyed = (brick[0] !== 1) && (brick[1] !== 1) && (brick[2] !== 1) && (brick[3] !== 1);
-        if (allDestroyed) {
-            this.map[ty][tx] = T_EMPTY;
-            this.brickState[ty][tx] = null;
-        }
-
         return destroyed;
     }
 
@@ -1987,8 +1979,8 @@ export class Game {
         const x = Math.floor(e.x);
         const y = Math.floor(e.y);
 
-        // 红色闪烁状态：1帧正常色+1帧纯红交替
-        const isFlashing = e.isRedFlash && Math.floor(this.frame / 8) % 2 === 0;
+        // 红色闪烁状态：只有 isRedFlash=true 的坦克才闪红，每16帧切换一次
+        const isFlashing = e.isRedFlash && Math.floor(this.frame / 16) % 2 === 0;
         // 移动时1px震动效果
         const shake = e.actuallyMoved ? (this.frame % 4 === 1 ? -1 : this.frame % 4 === 3 ? 1 : 0) : 0;
 
@@ -2462,8 +2454,12 @@ export class Game {
             ['#FF4444', '#aa2222', '#ff6666'],   // BOSS
         ];
         const [color, darker, lighter] = colors[type] || colors[0];
-        const displayColor = isFlashing ? '#FF4444' : color;
-        const displayDark = isFlashing ? '#aa2222' : darker;
+
+        // 闪烁效果：只有 isRedFlash=true 的坦克才闪红，频率降低到每16帧切换
+        const flashState = isFlashing && Math.floor(this.frame / 16) % 2 === 0;
+        const displayColor = flashState ? '#FF4444' : color;
+        const displayDark = flashState ? '#aa2222' : darker;
+        const displayLight = flashState ? '#ff6666' : lighter;
 
         const cx = x + 8, cy = y + 8;
         this.ctx.save();
@@ -2495,7 +2491,7 @@ export class Game {
         this.ctx.fillRect(-3, -3, 6, 6);
         this.ctx.fillStyle = displayColor;
         this.ctx.fillRect(-1, -8, 2, 6);  // 炮管
-        this.ctx.fillStyle = lighter;
+        this.ctx.fillStyle = displayLight;
         this.ctx.fillRect(-1, -8, 2, 1);
 
         this.ctx.restore();

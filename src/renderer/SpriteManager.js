@@ -151,11 +151,11 @@ export class SpriteManager {
         ];
         const [bodyColor, darkColor, lightColor] = colors[type] || colors[0];
 
-        // 闪烁效果
-        const displayColor = isFlashing && Math.floor(frame / 4) % 2 === 0
-            ? this.COLORS.ENEMY_BOSS : bodyColor;
-        const displayDark = isFlashing && Math.floor(frame / 4) % 2 === 0
-            ? '#aa2222' : darkColor;
+        // 闪烁效果：只有 isRedFlash=true 的坦克才闪红，且频率降低
+        const flashState = isFlashing && Math.floor(frame / 16) % 2 === 0;
+        const displayColor = flashState ? this.COLORS.ENEMY_BOSS : bodyColor;
+        const displayDark = flashState ? '#aa2222' : darkColor;
+        const displayLight = flashState ? '#ff6666' : lightColor;
 
         ctx.save();
         ctx.translate(x + 8, y + 8);
@@ -180,7 +180,7 @@ export class SpriteManager {
         ctx.fillStyle = displayDark;
         ctx.fillRect(-5, -5, 10, 2);
         ctx.fillRect(-5, 3, 10, 2);
-        ctx.fillStyle = lightColor;
+        ctx.fillStyle = displayLight;
         ctx.fillRect(-4, -4, 8, 2);
 
         // 炮塔
@@ -188,7 +188,7 @@ export class SpriteManager {
         ctx.fillRect(-4, -4, 8, 8);
         ctx.fillStyle = displayColor;
         ctx.fillRect(-2, -8, 4, 6);  // 炮管
-        ctx.fillStyle = lightColor;
+        ctx.fillStyle = displayLight;
         ctx.fillRect(-2, -8, 4, 1);  // 炮管高光
 
         ctx.restore();
@@ -681,17 +681,17 @@ export class SpriteManager {
         const T = 16;
 
         if (isSteel) {
-            // 钢铁基地
-            ctx.fillStyle = '#1a1a1a';
+            // 钢铁基地 - 银色金属质感
+            ctx.fillStyle = '#2a2a2a';
             ctx.fillRect(x, y, T, T);
 
-            // 菱形金属
+            // 菱形金属框架
             const gradient = ctx.createLinearGradient(x, y, x + T, y + T);
-            gradient.addColorStop(0, '#707070');
-            gradient.addColorStop(0.3, '#909090');
-            gradient.addColorStop(0.5, '#808080');
-            gradient.addColorStop(0.7, '#606060');
-            gradient.addColorStop(1, '#505050');
+            gradient.addColorStop(0, '#a0a0a0');
+            gradient.addColorStop(0.25, '#d0d0d0');
+            gradient.addColorStop(0.5, '#c0c0c0');
+            gradient.addColorStop(0.75, '#909090');
+            gradient.addColorStop(1, '#606060');
 
             ctx.fillStyle = gradient;
             ctx.beginPath();
@@ -702,73 +702,160 @@ export class SpriteManager {
             ctx.closePath();
             ctx.fill();
 
-            // 高光边缘
-            ctx.strokeStyle = '#aaa';
-            ctx.lineWidth = 0.5;
+            // 金属边缘高光
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(cx, y + 1);
             ctx.lineTo(x + T - 1, cy);
             ctx.stroke();
-
-            // 中心铆钉
-            ctx.fillStyle = '#888';
             ctx.beginPath();
-            ctx.arc(cx, cy, 1.5, 0, Math.PI * 2);
+            ctx.moveTo(x + 1, cy);
+            ctx.lineTo(cx, y + 1);
+            ctx.stroke();
+
+            // 中心钢铁铆钉
+            ctx.fillStyle = '#505050';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#808080';
+            ctx.beginPath();
+            ctx.arc(cx - 0.5, cy - 0.5, 0.8, 0, Math.PI * 2);
             ctx.fill();
         } else {
-            // 金色雄鹰基地
-            ctx.fillStyle = '#1a1510';
+            // 霸气雄鹰基地 - 精细像素风格
+            ctx.fillStyle = '#1a1208';
             ctx.fillRect(x, y, T, T);
 
-            // 外发光
-            ctx.shadowColor = '#ffcc00';
-            ctx.shadowBlur = 6;
+            // 外发光效果
+            ctx.shadowColor = '#ff8800';
+            ctx.shadowBlur = 8 + Math.sin(Date.now() * 0.005) * 2;
 
-            // 金色菱形
-            const gradient = ctx.createLinearGradient(x, y, x + T, y + T);
-            gradient.addColorStop(0, '#ffe066');
-            gradient.addColorStop(0.3, '#ffcc00');
-            gradient.addColorStop(0.6, '#ffaa00');
-            gradient.addColorStop(1, '#cc6600');
+            // 菱形金色底座
+            const baseGrad = ctx.createLinearGradient(x, y, x + T, y + T);
+            baseGrad.addColorStop(0, '#fff4b0');
+            baseGrad.addColorStop(0.2, '#ffd700');
+            baseGrad.addColorStop(0.4, '#ffb800');
+            baseGrad.addColorStop(0.6, '#ff9500');
+            baseGrad.addColorStop(0.8, '#ffb800');
+            baseGrad.addColorStop(1, '#ff6600');
 
-            ctx.fillStyle = gradient;
+            ctx.fillStyle = baseGrad;
             ctx.beginPath();
-            ctx.moveTo(cx, y + 1);
-            ctx.lineTo(x + T - 1, cy);
-            ctx.lineTo(cx, y + T - 1);
-            ctx.lineTo(x + 1, cy);
+            ctx.moveTo(cx, y + 0.5);
+            ctx.lineTo(x + T - 0.5, cy);
+            ctx.lineTo(cx, y + T - 0.5);
+            ctx.lineTo(x + 0.5, cy);
             ctx.closePath();
             ctx.fill();
 
             ctx.shadowBlur = 0;
 
-            // 内部暗色
-            ctx.fillStyle = 'rgba(139, 90, 0, 0.6)';
+            // 雄鹰头部轮廓
+            ctx.fillStyle = '#4a3000';
+            // 头顶
+            ctx.fillRect(cx - 3, y + 2, 6, 2);
+            // 头部两侧
+            ctx.fillRect(cx - 4, y + 3, 8, 2);
+            // 颈部
+            ctx.fillRect(cx - 2, y + 4, 4, 2);
+
+            // 雄鹰羽冠（金色）
+            ctx.fillStyle = '#ffd700';
             ctx.beginPath();
-            ctx.moveTo(cx, y + 4);
-            ctx.lineTo(x + T - 4, cy);
-            ctx.lineTo(cx, y + T - 4);
-            ctx.lineTo(x + 4, cy);
+            ctx.moveTo(cx, y + 1);
+            ctx.lineTo(cx - 1.5, y + 3);
+            ctx.lineTo(cx + 1.5, y + 3);
             ctx.closePath();
             ctx.fill();
 
-            // 雄鹰眼睛
-            ctx.fillStyle = '#ffff00';
+            // 鹰眼（凶狠有神）
+            ctx.fillStyle = '#ff0000';
             ctx.beginPath();
-            ctx.arc(cx - 2, cy - 1, 1, 0, Math.PI * 2);
+            ctx.arc(cx - 2, cy - 2, 1.2, 0, Math.PI * 2);
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(cx + 2, cy - 1, 1, 0, Math.PI * 2);
+            ctx.arc(cx + 2, cy - 2, 1.2, 0, Math.PI * 2);
             ctx.fill();
 
-            // 喙
-            ctx.fillStyle = '#ffa500';
+            // 鹰眼瞳孔
+            ctx.fillStyle = '#000000';
             ctx.beginPath();
-            ctx.moveTo(cx - 1, cy + 1);
-            ctx.lineTo(cx, cy + 4);
-            ctx.lineTo(cx + 1, cy + 1);
+            ctx.arc(cx - 2, cy - 2, 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(cx + 2, cy - 2, 0.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 鹰眼高光
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(cx - 2.3, cy - 2.3, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(cx + 1.7, cy - 2.3, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 喙（锐利）
+            ctx.fillStyle = '#ff8c00';
+            ctx.beginPath();
+            ctx.moveTo(cx - 1.5, cy);
+            ctx.lineTo(cx, cy + 3);
+            ctx.lineTo(cx + 1.5, cy);
             ctx.closePath();
             ctx.fill();
+
+            // 下颌
+            ctx.fillStyle = '#cc6600';
+            ctx.fillRect(cx - 1, cy + 1, 2, 1);
+
+            // 嘴内阴影
+            ctx.fillStyle = '#8b4500';
+            ctx.fillRect(cx - 0.5, cy + 1, 1, 1);
+
+            // 雄鹰胸部（金色渐变）
+            const chestGrad = ctx.createLinearGradient(cx, cy, cx, cy + 4);
+            chestGrad.addColorStop(0, '#ffd700');
+            chestGrad.addColorStop(1, '#b8860b');
+            ctx.fillStyle = chestGrad;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx - 3, cy + 4);
+            ctx.lineTo(cx + 3, cy + 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // 翅膀展开效果
+            ctx.fillStyle = '#8b6914';
+            // 左翼
+            ctx.beginPath();
+            ctx.moveTo(x + 2, cy);
+            ctx.lineTo(x + 1, cy - 2);
+            ctx.lineTo(x + 4, cy + 1);
+            ctx.closePath();
+            ctx.fill();
+            // 右翼
+            ctx.beginPath();
+            ctx.moveTo(x + T - 2, cy);
+            ctx.lineTo(x + T - 1, cy - 2);
+            ctx.lineTo(x + T - 4, cy + 1);
+            ctx.closePath();
+            ctx.fill();
+
+            // 鹰爪装饰
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(cx - 2, cy + 4, 1, 2);
+            ctx.fillRect(cx + 1, cy + 4, 1, 2);
+            ctx.fillRect(cx - 1, cy + 4, 1, 2);
+
+            // 底部装饰线
+            ctx.strokeStyle = '#ff6600';
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 4, cy + 6);
+            ctx.lineTo(cx + 4, cy + 6);
+            ctx.stroke();
         }
         return true;
     }
