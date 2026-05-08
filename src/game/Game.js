@@ -726,6 +726,20 @@ export class Game {
                     hitWall = true;
                     break;
                 }
+
+                // 基地碰撞检测
+                if (tile === T_BASE && this.baseAlive) {
+                    if (!this.baseSteel) {
+                        // 基地被击中 - 触发游戏失败
+                        this.baseAlive = false;
+                        this.map[ty][tx] = T_EMPTY;
+                        this.addExplosion(hitX, hitY, 'base');
+                        this.sound.playBaseExplosion();
+                        this.triggerGameOver();
+                    }
+                    hitWall = true;
+                    break;
+                }
             }
 
             if (hitWall) {
@@ -1323,6 +1337,26 @@ export class Game {
             this.player.dir = DIR_UP;
             this.playerInvincible = true;
             this.playerInvincibleTimer = 120; // 2秒@60fps
+        }
+    }
+
+    /**
+     * 基地被摧毁时触发游戏失败
+     */
+    triggerGameOver() {
+        // 停止所有敌人AI和子弹
+        this.enemies = [];
+        this.enemyBullets = [];
+        this.playerBullets = [];
+
+        // 基地被摧毁 - 直接游戏结束
+        this.state = STATE.GAME_OVER;
+        this.sound.stopBgm();
+        this.sound.playGameOver();
+
+        if (this.score > this.hiScore) {
+            this.hiScore = this.score;
+            localStorage.setItem('bc_hi', this.hiScore.toString());
         }
     }
 
