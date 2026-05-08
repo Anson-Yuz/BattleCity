@@ -664,7 +664,7 @@ export class Game {
                     break;
                 }
 
-                if (tile === T_WALL || tile === T_WATER || tile === T_ICE) {
+                if (tile === T_BRICK || tile === T_WATER || tile === T_ICE) {
                     hitWall = true;
                     break;
                 }
@@ -852,7 +852,7 @@ export class Game {
                         break;
                     }
 
-                    if (tile === T_WALL) {
+                    if (tile === T_BRICK) {
                         hitWall = true;
                         break;
                     }
