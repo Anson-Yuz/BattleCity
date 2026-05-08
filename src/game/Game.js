@@ -31,13 +31,13 @@ const T_EMPTY = 0, T_BRICK = 1, T_STEEL = 2, T_WATER = 3, T_FOREST = 4, T_ICE = 
 // ========== 敌人类型 ==========
 const E_LIGHT = 0, E_SPEED = 1, E_MEDIUM = 2, E_HEAVY = 3, E_RED = 4;
 
-// ========== 敌人属性表（调优：降低难度） ==========
+// ========== 敌人属性表（原版FC数据） ==========
 const ENEMY_DATA = [
-    { hp: 1, speed: 0.8, score: 100, color: '#808080' },   // E_LIGHT Basic
-    { hp: 1, speed: 1.5, score: 200, color: '#00BFFF' },   // E_SPEED Fast
-    { hp: 1, speed: 0.8, score: 300, color: '#32CD32' },   // E_MEDIUM Power (降速)
-    { hp: 3, speed: 0.6, score: 400, color: '#4169E1' },   // E_HEAVY Heavy (降速降血)
-    { hp: 1, speed: 0.8, score: 100, color: '#FF0000' }    // E_RED Target
+    { hp: 1, speed: 1.5, score: 100, color: '#808080' },   // E_LIGHT 原版FC速度1.5
+    { hp: 1, speed: 2.5, score: 200, color: '#00BFFF' },   // E_SPEED 原版FC速度2.5
+    { hp: 2, speed: 1.5, score: 300, color: '#32CD32' },   // E_MEDIUM 原版FC速度1.5
+    { hp: 3, speed: 1.0, score: 400, color: '#4169E1' },   // E_HEAVY 原版FC速度1.0
+    { hp: 1, speed: 1.5, score: 100, color: '#FF0000' }    // E_RED 原版FC速度1.5
 ];
 
 // ========== 敌人固定出生配比（原版FC前三关） ==========
@@ -728,7 +728,7 @@ export class Game {
         const bx = e.x + 6 + DX[e.dir] * 12;
         const by = e.y + 6 + DY[e.dir] * 12;
 
-        // 原版FC：中型/绿色坦克子弹速度3px/帧，其他2px/帧
+        // 原版FC：中型/绿色坦克子弹速度3px/帧，其他2.5px/帧
         const bulletSpeed = (e.type === E_MEDIUM) ? 2.5 : 1.5;
 
         this.enemyBullets.push({
