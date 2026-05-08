@@ -600,64 +600,88 @@ export class Game {
     updatePlayerBullets() {
         for (let i = this.playerBullets.length - 1; i >= 0; i--) {
             const b = this.playerBullets[i];
-            const bulletSpeed = b.speed || 2; // 原版FC：无星星2px/帧，1星+ 3px/帧
+            const bulletSpeed = b.speed || 2;
 
-            b.x += DX[b.dir] * bulletSpeed;
-            b.y += DY[b.dir] * bulletSpeed;
+            const oldX = b.x;
+            const oldY = b.y;
+            const newX = oldX + DX[b.dir] * bulletSpeed;
+            const newY = oldY + DY[b.dir] * bulletSpeed;
 
-            // 边界碰撞 - 检查子弹任何边缘是否超出画布
-            const bulletHalf = 2;
-            const leftEdge = b.x - bulletHalf;
-            const rightEdge = b.x + bulletHalf;
-            const topEdge = b.y - bulletHalf;
-            const bottomEdge = b.y + bulletHalf;
+            // 逐像素检查路径，防止子弹穿透墙壁
+            let hitWall = false;
+            let hitX = oldX;
+            let hitY = oldY;
+            let stepX = DX[b.dir];
+            let stepY = DY[b.dir];
 
-            if (rightEdge >= WIDTH || bottomEdge >= HEIGHT || leftEdge < 0 || topEdge < 0) {
-                // 原版FC：子弹碰边界时有爆炸效果和音效
-                this.addExplosion(b.x, b.y);
-                this.addHitEffect(b.x, b.y, 'boundary', b.dir);
-                this.sound.playBoundaryHit();
-                this.playerBullets.splice(i, 1);
-                continue;
-            }
+            const pixelsToCheck = Math.ceil(Math.max(Math.abs(newX - oldX), Math.abs(newY - oldY)));
 
-            // 地图碰撞
-            const tx = Math.floor(b.x / TILE);
-            const ty = Math.floor(b.y / TILE);
+            for (let p = 0; p <= pixelsToCheck; p++) {
+                hitX = oldX + stepX * p;
+                hitY = oldY + stepY * p;
 
-            if (tx < 0 || tx >= GRID_W || ty < 0 || ty >= GRID_H) {
-                this.playerBullets.splice(i, 1);
-                continue;
-            }
+                const bulletHalf = 2;
+                const leftEdge = hitX - bulletHalf;
+                const rightEdge = hitX + bulletHalf;
+                const topEdge = hitY - bulletHalf;
+                const bottomEdge = hitY + bulletHalf;
 
-            const tile = this.map[ty][tx];
-
-            if (tile === T_BRICK) {
-                // 砖墙破坏：逐8x8子块消失
-                const hitSubBlocks = this.hitBrickSubBlock(tx, ty, b.x, b.y, b.pierce ? 2 : 1);
-                if (!b.pierce) {
-                    this.playerBullets.splice(i, 1);
+                // 边界检查
+                if (rightEdge >= WIDTH || bottomEdge >= HEIGHT || leftEdge < 0 || topEdge < 0) {
+                    this.addExplosion(hitX, hitY);
+                    this.addHitEffect(hitX, hitY, 'boundary', b.dir);
+                    this.sound.playBoundaryHit();
+                    hitWall = true;
+                    break;
                 }
-                if (hitSubBlocks > 0) {
-                    this.addExplosion(b.x, b.y);
-                    this.addHitEffect(b.x, b.y, 'brick', b.dir);
+
+                const tx = Math.floor(hitX / TILE);
+                const ty = Math.floor(hitY / TILE);
+
+                if (tx < 0 || tx >= GRID_W || ty < 0 || ty >= GRID_H) {
+                    hitWall = true;
+                    break;
+                }
+
+                const tile = this.map[ty][tx];
+
+                if (tile === T_BRICK) {
+                    this.hitBrickSubBlock(tx, ty, hitX, hitY, b.pierce ? 2 : 1);
+                    this.addExplosion(hitX, hitY);
+                    this.addHitEffect(hitX, hitY, 'brick', b.dir);
                     this.sound.playHit();
+                    hitWall = true;
+                    break;
+                }
+
+                if (tile === T_STEEL) {
+                    if (!b.pierce) {
+                        this.addExplosion(hitX, hitY);
+                        this.addHitEffect(hitX, hitY, 'steel', b.dir);
+                        this.sound.playBulletHitSteel();
+                        hitWall = true;
+                    }
+                    break;
+                }
+
+                if (tile === T_WALL || tile === T_WATER || tile === T_ICE) {
+                    hitWall = true;
+                    break;
+                }
+            }
+
+            if (hitWall) {
+                if (!b.pierce || this.map[Math.floor(hitY / TILE)]?.[Math.floor(hitX / TILE)] === T_STEEL) {
+                    this.playerBullets.splice(i, 1);
+                } else {
+                    b.x = hitX;
+                    b.y = hitY;
                 }
                 continue;
             }
 
-            if (tile === T_STEEL) {
-                // 原版FC：0星不能穿钢，2/3星可以穿透
-                if (b.pierce) {
-                    // 穿钢弹继续飞行（不销毁）
-                } else {
-                    this.addExplosion(b.x, b.y);
-                    this.addHitEffect(b.x, b.y, 'steel', b.dir);
-                    this.playerBullets.splice(i, 1);
-                    this.sound.playBulletHitSteel();
-                }
-                continue;
-            }
+            b.x = newX;
+            b.y = newY;
         }
     }
 
@@ -770,78 +794,99 @@ export class Game {
     updateEnemyBullets() {
         for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
             const b = this.enemyBullets[i];
-            const bulletSpeed = b.speed || 2; // 原版FC：普通2px/帧，速射型3px/帧
+            const bulletSpeed = b.speed || 2;
 
-            b.x += DX[b.dir] * bulletSpeed;
-            b.y += DY[b.dir] * bulletSpeed;
+            const oldX = b.x;
+            const oldY = b.y;
+            const newX = oldX + DX[b.dir] * bulletSpeed;
+            const newY = oldY + DY[b.dir] * bulletSpeed;
 
-            // 边界碰撞 - 检查子弹任何边缘是否超出画布
-            const bulletHalf = 2;
-            const leftEdge = b.x - bulletHalf;
-            const rightEdge = b.x + bulletHalf;
-            const topEdge = b.y - bulletHalf;
-            const bottomEdge = b.y + bulletHalf;
+            // 逐像素检查路径，防止子弹穿透墙壁
+            let hitWall = false;
+            let hitX = oldX;
+            let hitY = oldY;
+            let stepX = DX[b.dir];
+            let stepY = DY[b.dir];
 
-            if (rightEdge >= WIDTH || bottomEdge >= HEIGHT || leftEdge < 0 || topEdge < 0) {
-                // 原版FC：子弹碰边界时有爆炸效果和音效
-                this.addExplosion(b.x, b.y);
-                this.addHitEffect(b.x, b.y, 'boundary', b.dir);
-                this.sound.playBoundaryHit();
-                this.enemyBullets.splice(i, 1);
-                continue;
-            }
+            const pixelsToCheck = Math.ceil(Math.max(Math.abs(newX - oldX), Math.abs(newY - oldY)));
 
-            // 地图碰撞
-            const tx = Math.floor(b.x / TILE);
-            const ty = Math.floor(b.y / TILE);
+            for (let p = 0; p <= pixelsToCheck; p++) {
+                hitX = oldX + stepX * p;
+                hitY = oldY + stepY * p;
 
-            if (tx >= 0 && tx < GRID_W && ty >= 0 && ty < GRID_H) {
-                const tile = this.map[ty][tx];
+                const bulletHalf = 2;
+                const leftEdge = hitX - bulletHalf;
+                const rightEdge = hitX + bulletHalf;
+                const topEdge = hitY - bulletHalf;
+                const bottomEdge = hitY + bulletHalf;
 
-                if (tile === T_BRICK) {
-                    // 敌方子弹也按子块破坏（但始终只破坏1个）
-                    this.hitBrickSubBlock(tx, ty, b.x, b.y, 1);
-                    this.addExplosion(b.x, b.y);
-                    this.addHitEffect(b.x, b.y, 'brick', b.dir);
-                    this.enemyBullets.splice(i, 1);
-                    this.sound.playHit();
-                    continue;
+                // 边界检查
+                if (rightEdge >= WIDTH || bottomEdge >= HEIGHT || leftEdge < 0 || topEdge < 0) {
+                    this.addExplosion(hitX, hitY);
+                    this.addHitEffect(hitX, hitY, 'boundary', b.dir);
+                    this.sound.playBoundaryHit();
+                    hitWall = true;
+                    break;
                 }
 
-                if (tile === T_STEEL) {
-                    this.addExplosion(b.x, b.y);
-                    this.addHitEffect(b.x, b.y, 'steel', b.dir);
-                    this.enemyBullets.splice(i, 1);
-                    this.sound.playBulletHitSteel();
-                    continue;
-                }
+                const tx = Math.floor(hitX / TILE);
+                const ty = Math.floor(hitY / TILE);
 
-                if (tile === T_WATER || tile === T_FOREST || tile === T_ICE) {
-                    // 水、森林、冰面：子弹可穿透
-                } else if (tile === T_BASE && this.baseAlive) {
-                    if (!this.baseSteel) {
-                        this.baseAlive = false;
-                        this.map[ty][tx] = T_EMPTY;
-                        this.addExplosion(b.x, b.y, 'base');
-                        this.enemyBullets.splice(i, 1);
-                        this.sound.playBaseExplosion();
-                        continue;
+                if (tx >= 0 && tx < GRID_W && ty >= 0 && ty < GRID_H) {
+                    const tile = this.map[ty][tx];
+
+                    if (tile === T_BRICK) {
+                        this.hitBrickSubBlock(tx, ty, hitX, hitY, 1);
+                        this.addExplosion(hitX, hitY);
+                        this.addHitEffect(hitX, hitY, 'brick', b.dir);
+                        this.sound.playHit();
+                        hitWall = true;
+                        break;
+                    }
+
+                    if (tile === T_STEEL) {
+                        this.addExplosion(hitX, hitY);
+                        this.addHitEffect(hitX, hitY, 'steel', b.dir);
+                        this.sound.playBulletHitSteel();
+                        hitWall = true;
+                        break;
+                    }
+
+                    if (tile === T_WALL) {
+                        hitWall = true;
+                        break;
+                    }
+
+                    if (tile === T_BASE && this.baseAlive) {
+                        if (!this.baseSteel) {
+                            this.baseAlive = false;
+                            this.map[ty][tx] = T_EMPTY;
+                            this.addExplosion(hitX, hitY, 'base');
+                            this.sound.playBaseExplosion();
+                            hitWall = true;
+                            break;
+                        }
                     }
                 }
             }
 
+            if (hitWall) {
+                this.enemyBullets.splice(i, 1);
+                continue;
+            }
+
+            b.x = newX;
+            b.y = newY;
+
             // 玩家碰撞（4x4碰撞箱）
             if (this.player && this.player.alive) {
-                // 敌方子弹4x4碰撞箱
                 const bLeft = b.x - 2, bRight = b.x + 2;
                 const bTop = b.y - 2, bBottom = b.y + 2;
-                // 玩家12x12碰撞箱
                 const pLeft = this.player.x + 2, pRight = this.player.x + 14;
                 const pTop = this.player.y + 2, pBottom = this.player.y + 14;
 
                 if (bRight > pLeft && bLeft < pRight && bBottom > pTop && bTop < pBottom) {
                     if (this.playerInvincible) {
-                        // 头盔激活：子弹被弹开/销毁
                         this.addExplosion(b.x, b.y);
                         this.enemyBullets.splice(i, 1);
                         this.sound.playHit();
@@ -2085,23 +2130,24 @@ export class Game {
         ctx.save();
 
         if (hit.type === 'brick') {
-            // game-ui-elements.html hit3: 墙壁碎裂
+            // game-ui-elements.html hit3: 墙壁碎裂 - 以hit.x, hit.y为中心
             const cx = hit.x;
             const cy = hit.y;
 
-            // 6个碎块向外飞散，带重力下落
+            // 6个碎块以击中点为中心向外飞散，带重力下落
             for (let i = 0; i < 6; i++) {
-                const x = 15 + (i % 3) * 12;
-                const y = 15 + Math.floor(i / 3) * 15;
-                const oy = progress * 15;
+                const angle = (i / 6) * Math.PI * 2 + progress * 0.5;
+                const dist = 8 + progress * 16;
+                const x = cx + Math.cos(angle) * dist - 4;
+                const y = cy + Math.sin(angle) * dist + progress * 12 - 3;
                 ctx.fillStyle = `rgba(180, 80, 40, ${alpha})`;
-                ctx.fillRect(x, y + oy, 10, 6);
+                ctx.fillRect(x, y, 8, 5);
             }
 
             // 中心浅色点扩散
             ctx.fillStyle = `rgba(200, 180, 160, ${alpha * 0.5})`;
             ctx.beginPath();
-            ctx.arc(cx, cy, 10 * progress, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 6 * progress, 0, Math.PI * 2);
             ctx.fill();
 
         } else if (hit.type === 'steel') {
@@ -2111,15 +2157,15 @@ export class Game {
 
             // 冲击波圆环
             ctx.strokeStyle = `rgba(200, 200, 200, ${alpha})`;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.arc(cx, cy, 10 + progress * 15, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 6 + progress * 12, 0, Math.PI * 2);
             ctx.stroke();
 
             // 中心灰点
             ctx.fillStyle = `rgba(100, 100, 100, ${alpha * 0.5})`;
             ctx.beginPath();
-            ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+            ctx.arc(cx, cy, 4, 0, Math.PI * 2);
             ctx.fill();
 
         } else if (hit.type === 'water') {
