@@ -309,6 +309,7 @@ export class Game {
         this.state = STATE.PLAYING;
         this.screenFlash = 0;
         this.initLevel();
+        this.sound.stopBgm();  // 先停止可能正在播放的开始音效
         this.sound.playBgm();  // 开始游戏BGM
     }
 
