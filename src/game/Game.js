@@ -727,7 +727,7 @@ export class Game {
                     break;
                 }
 
-                // 基地碰撞检测
+                // 基地碰撞检测 - 玩家子弹可以击中自己的基地
                 if (tile === T_BASE && this.baseAlive) {
                     if (!this.baseSteel) {
                         // 基地被击中 - 触发游戏失败
