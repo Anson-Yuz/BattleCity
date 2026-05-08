@@ -129,7 +129,7 @@ export class Game {
         this.round = 0;
         this.score = 0;
         this.hiScore = parseInt(localStorage.getItem('bc_hi') || '0');
-        this.lives = 5;
+        this.lives = 3;
         this.hasSavedProgress = this.checkSavedProgress();
         this.continueSelected = false;
 
@@ -257,7 +257,7 @@ export class Game {
 
     resetGame() {
         this.score = 0;
-        this.lives = 5;
+        this.lives = 3;
         this.round = 0;
         this.state = STATE.TITLE;
         this.enemies = [];
@@ -698,9 +698,9 @@ export class Game {
             // 射击 (降低频率让玩家更轻松)
             e.shootTimer--;
             if (e.shootTimer <= 0 && this.enemyBullets.length < this.maxEnemyBullets) {
-                if (Math.random() < 0.03) {  // 原版FC约5%，降低到3%让玩家更轻松
+                if (Math.random() < 0.05) {  // 原版FC约5%射击概率
                     this.enemyShoot(e);
-                    e.shootTimer = 90;
+                    e.shootTimer = 60;
                 }
             }
 
@@ -729,7 +729,7 @@ export class Game {
         const by = e.y + 6 + DY[e.dir] * 12;
 
         // 原版FC：中型/绿色坦克子弹速度3px/帧，其他2.5px/帧
-        const bulletSpeed = (e.type === E_MEDIUM) ? 2.5 : 1.5;
+        const bulletSpeed = (e.type === E_MEDIUM) ? 3 : 2.5;
 
         this.enemyBullets.push({
             x: bx, y: by, dir: e.dir, speed: bulletSpeed
