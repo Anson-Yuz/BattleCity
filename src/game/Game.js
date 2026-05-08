@@ -1115,7 +1115,23 @@ export class Game {
 
             const tile = this.map[ty][tx];
             // 森林(T_FOREST)和冰面(T_ICE)坦克可通行，子弹可穿透
-            if (tile === T_BRICK || tile === T_STEEL || tile === T_WATER) return true;
+            if (tile === T_BRICK || tile === T_STEEL || tile === T_WATER) {
+                // 对于砖墙，检查是否有任何子块仍然存在（状态1）
+                // 如果砖墙子块被击中变为闪烁(2)或消失(0)，则可通行
+                if (tile === T_BRICK) {
+                    const brick = this.brickState[ty][tx];
+                    if (brick) {
+                        // 只有当所有4个子块都是状态1（存在）时才阻挡
+                        // 子块状态: 0=消失, 1=存在, 2=闪烁中
+                        if (brick[0] === 1 || brick[1] === 1 || brick[2] === 1 || brick[3] === 1) {
+                            return true; // 仍有子块存在，阻挡
+                        }
+                    }
+                    // 如果brickState为null或所有子块都不是状态1，砖墙已被摧毁，允许通行
+                    continue;
+                }
+                return true;
+            }
         }
         return false;
     }
