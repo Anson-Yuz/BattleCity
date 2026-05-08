@@ -151,11 +151,10 @@ export class SpriteManager {
         ];
         const [bodyColor, darkColor, lightColor] = colors[type] || colors[0];
 
-        // 闪烁效果：只有 isRedFlash=true 的坦克才闪红，且频率降低
-        const flashState = isFlashing && Math.floor(frame / 16) % 2 === 0;
-        const displayColor = flashState ? this.COLORS.ENEMY_BOSS : bodyColor;
-        const displayDark = flashState ? '#aa2222' : darkColor;
-        const displayLight = flashState ? '#ff6666' : lightColor;
+        // 闪烁效果：isFlashing=true时坦克变红色
+        const displayColor = isFlashing ? this.COLORS.ENEMY_BOSS : bodyColor;
+        const displayDark = isFlashing ? '#aa2222' : darkColor;
+        const displayLight = isFlashing ? '#ff6666' : lightColor;
 
         ctx.save();
         ctx.translate(x + 8, y + 8);

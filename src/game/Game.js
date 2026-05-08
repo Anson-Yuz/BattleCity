@@ -2029,8 +2029,8 @@ export class Game {
         const x = Math.floor(e.x);
         const y = Math.floor(e.y);
 
-        // 红色闪烁状态：只有 isRedFlash=true 的坦克才闪红，每16帧切换一次
-        const isFlashing = e.isRedFlash && Math.floor(this.frame / 16) % 2 === 0;
+        // 红色闪烁状态：isRedFlash=true 的坦克显示为红色
+        const isFlashing = e.isRedFlash;
         // 移动时1px震动效果
         const shake = e.actuallyMoved ? (this.frame % 4 === 1 ? -1 : this.frame % 4 === 3 ? 1 : 0) : 0;
 
@@ -2505,11 +2505,10 @@ export class Game {
         ];
         const [color, darker, lighter] = colors[type] || colors[0];
 
-        // 闪烁效果：只有 isRedFlash=true 的坦克才闪红，频率降低到每16帧切换
-        const flashState = isFlashing && Math.floor(this.frame / 16) % 2 === 0;
-        const displayColor = flashState ? '#FF4444' : color;
-        const displayDark = flashState ? '#aa2222' : darker;
-        const displayLight = flashState ? '#ff6666' : lighter;
+        // 闪烁效果：isFlashing=true时坦克变红色
+        const displayColor = isFlashing ? '#FF4444' : color;
+        const displayDark = isFlashing ? '#aa2222' : darker;
+        const displayLight = isFlashing ? '#ff6666' : lighter;
 
         const cx = x + 8, cy = y + 8;
         this.ctx.save();
