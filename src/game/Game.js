@@ -999,77 +999,89 @@ export class Game {
     }
 
     updateSpawns() {
-        // 每波4个，5波=20个
-        const wavesSpawned = Math.floor(this.enemiesSpawned / this.enemiesPerWave);
+        // 检查是否还有敌人生成
+        if (this.enemiesSpawned >= this.totalEnemies) return;
 
-        if (wavesSpawned >= 5) return; // 5波已全部生成
+        // 当前波次信息
+        const currentWave = Math.floor(this.enemiesSpawned / this.enemiesPerWave);
 
-        if (this.enemies.length <= 2 && this.enemiesSpawned < this.totalEnemies) {
+        // 屏幕上没有敌人时，立即生成下一波（不等间隔）
+        if (this.enemies.length === 0) {
+            this.spawnWave();
+            return;
+        }
+
+        // 屏幕敌人较少时，等待间隔后补充
+        if (this.enemies.length < this.enemiesPerWave) {
             this.spawnTimer++;
             if (this.spawnTimer >= this.waveInterval) {
                 this.spawnTimer = 0;
-
-                // 新一波生成时播放警告音（第一波除外）
-                if (this.enemiesSpawned > 0 && this.enemiesSpawned % this.enemiesPerWave === 0) {
-                    this.sound.playEnemyWarning();
-                }
-
-                // 生成一波敌人
-                for (let i = 0; i < this.enemiesPerWave && this.enemiesSpawned < this.totalEnemies; i++) {
-                    const spawnIdx = this.enemiesSpawned % 4;
-                    const sp = SPAWN_POINTS[spawnIdx];
-
-                    // 检查出生点是否可用于16x16坦克（检查周围1格范围）
-                    if (!this.isSpawnPointClear(sp.x, sp.y)) {
-                        // 出生点不空，跳过本次生成
-                        continue;
-                    }
-
-                    // 原版FC: 敌人出生时会破坏出生点的砖墙
-                    const spawnTile = this.map[sp.y][sp.x];
-                    if (spawnTile === T_BRICK) {
-                        // 清除砖墙
-                        this.map[sp.y][sp.x] = T_EMPTY;
-                        this.brickState[sp.y][sp.x] = null;
-                    }
-
-                    // 从固定队列中取类型（原版FC前三关固定配比）
-                    const type = this.enemySpawnQueue[this.enemiesSpawned];
-
-                    // 原版FC: 敌人朝向玩家位置生成
-                    const dx = PLAYER_SPAWN_X * TILE - sp.x * TILE;
-                    const dy = PLAYER_SPAWN_Y * TILE - sp.y * TILE;
-                    let spawnDir = DIR_DOWN;
-                    if (Math.abs(dx) > Math.abs(dy)) {
-                        spawnDir = dx > 0 ? DIR_RIGHT : DIR_LEFT;
-                    } else {
-                        spawnDir = dy > 0 ? DIR_DOWN : DIR_UP;
-                    }
-
-                    this.enemies.push({
-                        x: sp.x * TILE,
-                        y: sp.y * TILE,
-                        dir: spawnDir,
-                        type: type,
-                        alive: true,
-                        hp: ENEMY_DATA[type].hp,
-                        moveTimer: 0,
-                        actuallyMoved: false,  // 用于震动检测
-                        shootTimer: 60,
-                        isRedFlash: false,  // 初始为false，后在特定回合激活
-                        onIce: false,
-                        slideDir: -1
-                    });
-
-                    // 红色闪烁状态：第4、11、18台坦克触发（索引3、10、17）
-                    const redFlashIndex = this.enemiesSpawned;
-                    if (redFlashIndex === 3 || redFlashIndex === 10 || redFlashIndex === 17) {
-                        this.enemies[this.enemies.length - 1].isRedFlash = true;
-                    }
-
-                    this.enemiesSpawned++;
-                }
+                this.spawnWave();
             }
+        }
+    }
+
+    spawnWave() {
+        // 生成一波敌人
+        for (let i = 0; i < this.enemiesPerWave && this.enemiesSpawned < this.totalEnemies; i++) {
+            const spawnIdx = this.enemiesSpawned % 4;
+            const sp = SPAWN_POINTS[spawnIdx];
+
+            // 检查出生点是否可用于16x16坦克（检查周围1格范围）
+            if (!this.isSpawnPointClear(sp.x, sp.y)) {
+                // 出生点不空，跳过本次生成（不消耗本波名额）
+                i--;
+                this.spawnTimer = 0;  // 重置计时器，稍后再试
+                return;
+            }
+
+            // 原版FC: 敌人出生时会破坏出生点的砖墙
+            const spawnTile = this.map[sp.y][sp.x];
+            if (spawnTile === T_BRICK) {
+                this.map[sp.y][sp.x] = T_EMPTY;
+                this.brickState[sp.y][sp.x] = null;
+            }
+
+            // 从固定队列中取类型（原版FC前三关固定配比）
+            const type = this.enemySpawnQueue[this.enemiesSpawned];
+
+            // 原版FC: 敌人朝向玩家位置生成
+            const dx = PLAYER_SPAWN_X * TILE - sp.x * TILE;
+            const dy = PLAYER_SPAWN_Y * TILE - sp.y * TILE;
+            let spawnDir = DIR_DOWN;
+            if (Math.abs(dx) > Math.abs(dy)) {
+                spawnDir = dx > 0 ? DIR_RIGHT : DIR_LEFT;
+            } else {
+                spawnDir = dy > 0 ? DIR_DOWN : DIR_UP;
+            }
+
+            this.enemies.push({
+                x: sp.x * TILE,
+                y: sp.y * TILE,
+                dir: spawnDir,
+                type: type,
+                alive: true,
+                hp: ENEMY_DATA[type].hp,
+                moveTimer: 0,
+                actuallyMoved: false,
+                shootTimer: 60,
+                isRedFlash: false,
+                onIce: false,
+                slideDir: -1
+            });
+
+            // 红色闪烁状态：第4、11、18台坦克触发（索引3、10、17）
+            const redFlashIndex = this.enemiesSpawned;
+            if (redFlashIndex === 3 || redFlashIndex === 10 || redFlashIndex === 17) {
+                this.enemies[this.enemies.length - 1].isRedFlash = true;
+            }
+
+            this.enemiesSpawned++;
+        }
+
+        // 播放波次警告音（第一波除外）
+        if (this.enemiesSpawned > this.enemiesPerWave) {
+            this.sound.playEnemyWarning();
         }
     }
 
