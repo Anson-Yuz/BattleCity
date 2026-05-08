@@ -1117,9 +1117,9 @@ export class Game {
                 const checkX = spX + dx;
                 const checkY = spY + dy;
 
-                // 边界检查
+                // 边界检查 - 边界外跳过，不算阻挡
                 if (checkX < 0 || checkX >= GRID_W || checkY < 0 || checkY >= GRID_H) {
-                    return false;
+                    continue;
                 }
 
                 const tile = this.map[checkY][checkX];
@@ -2247,91 +2247,166 @@ export class Game {
     _drawBaseFallback(x, y) {
         if (!this.baseAlive) return;
         if (this.baseSteel) {
-            this._drawSteelFallback(x, y);
+            // 钢铁基地 - 银色金属质感
+            this.ctx.fillStyle = '#2a2a2a';
+            this.ctx.fillRect(x, y, TILE, TILE);
+
+            const cx = x + 8;
+            const gradient = this.ctx.createLinearGradient(x, y, x + TILE, y + TILE);
+            gradient.addColorStop(0, '#a0a0a0');
+            gradient.addColorStop(0.25, '#d0d0d0');
+            gradient.addColorStop(0.5, '#c0c0c0');
+            gradient.addColorStop(0.75, '#909090');
+            gradient.addColorStop(1, '#606060');
+
+            this.ctx.fillStyle = gradient;
+            this.ctx.beginPath();
+            this.ctx.moveTo(cx, y + 1);
+            this.ctx.lineTo(x + TILE - 1, y + 8);
+            this.ctx.lineTo(cx, y + TILE - 1);
+            this.ctx.lineTo(x + 1, y + 8);
+            this.ctx.closePath();
+            this.ctx.fill();
+
+            this.ctx.strokeStyle = '#e0e0e0';
+            this.ctx.lineWidth = 1;
+            this.ctx.beginPath();
+            this.ctx.moveTo(cx, y + 1);
+            this.ctx.lineTo(x + TILE - 1, y + 8);
+            this.ctx.stroke();
             return;
         }
 
-        // game-ui-elements.html: 霸气雄鹰基地标志
+        // 霸气雄鹰基地
         const cx = x + 8, cy = y + 8;
 
         // 底座
-        const baseGrad = this.ctx.createLinearGradient(x, y, x + TILE, y + TILE);
-        baseGrad.addColorStop(0, '#2a2520');
-        baseGrad.addColorStop(1, '#1a1510');
-        this.ctx.fillStyle = baseGrad;
+        this.ctx.fillStyle = '#1a1208';
         this.ctx.fillRect(x, y, TILE, TILE);
 
-        // 外边框发光
-        const pulse = 1 + Math.sin(this.frame * 0.06) * 0.15;
-        this.ctx.shadowColor = '#ff9900';
-        this.ctx.shadowBlur = 8 * pulse;
-        this.ctx.strokeStyle = '#ffcc00';
-        this.ctx.lineWidth = 1;
-        this.ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+        // 外发光效果
+        const pulse = 8 + Math.sin(this.frame * 0.1) * 2;
+        this.ctx.shadowColor = '#ff8800';
+        this.ctx.shadowBlur = pulse;
+
+        // 菱形金色底座
+        const baseGrad = this.ctx.createLinearGradient(x, y, x + TILE, y + TILE);
+        baseGrad.addColorStop(0, '#fff4b0');
+        baseGrad.addColorStop(0.2, '#ffd700');
+        baseGrad.addColorStop(0.4, '#ffb800');
+        baseGrad.addColorStop(0.6, '#ff9500');
+        baseGrad.addColorStop(0.8, '#ffb800');
+        baseGrad.addColorStop(1, '#ff6600');
+
+        this.ctx.fillStyle = baseGrad;
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx, y + 0.5);
+        this.ctx.lineTo(x + TILE - 0.5, cy);
+        this.ctx.lineTo(cx, y + TILE - 0.5);
+        this.ctx.lineTo(x + 0.5, cy);
+        this.ctx.closePath();
+        this.ctx.fill();
         this.ctx.shadowBlur = 0;
 
-        // 内边框
-        this.ctx.strokeStyle = '#aa8800';
-        this.ctx.lineWidth = 0.5;
-        this.ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+        // 雄鹰头部轮廓
+        this.ctx.fillStyle = '#4a3000';
+        this.ctx.fillRect(cx - 3, y + 2, 6, 2);
+        this.ctx.fillRect(cx - 4, y + 3, 8, 2);
+        this.ctx.fillRect(cx - 2, y + 4, 4, 2);
 
-        // 金色渐变菱形主体
-        const goldGrad = this.ctx.createLinearGradient(cx, y + 1, cx, y + TILE - 1);
-        goldGrad.addColorStop(0, '#ffe066');
-        goldGrad.addColorStop(0.2, '#ffcc00');
-        goldGrad.addColorStop(0.4, '#ffaa00');
-        goldGrad.addColorStop(0.6, '#ff9900');
-        goldGrad.addColorStop(0.8, '#ffaa00');
-        goldGrad.addColorStop(1, '#cc6600');
-
-        this.ctx.fillStyle = goldGrad;
-        this.ctx.beginPath();
-        this.ctx.moveTo(cx, y + 2);   // 上
-        this.ctx.lineTo(x + TILE - 2, cy);  // 右
-        this.ctx.lineTo(cx, y + TILE - 2); // 下
-        this.ctx.lineTo(x + 2, cy);   // 左
-        this.ctx.closePath();
-        this.ctx.fill();
-
-        // 内层暗色菱形
-        this.ctx.fillStyle = 'rgba(139, 90, 0, 0.6)';
-        this.ctx.beginPath();
-        this.ctx.moveTo(cx, y + 4);
-        this.ctx.lineTo(x + TILE - 4, cy);
-        this.ctx.lineTo(cx, y + TILE - 4);
-        this.ctx.lineTo(x + 4, cy);
-        this.ctx.closePath();
-        this.ctx.fill();
-
-        // 雄鹰图案 (简化版)
-        this.ctx.fillStyle = '#654321';
-        // 鹰身
-        this.ctx.beginPath();
-        this.ctx.moveTo(cx, y + 5);
-        this.ctx.quadraticCurveTo(cx - 2, y + 8, cx - 3, cy + 1);
-        this.ctx.quadraticCurveTo(cx, cy + 3, cx, cy + 4);
-        this.ctx.quadraticCurveTo(cx + 3, cy + 1, cx + 2, y + 8);
-        this.ctx.quadraticCurveTo(cx, y + 5, cx, y + 5);
-        this.ctx.fill();
-
-        // 鹰冠
+        // 雄鹰羽冠
         this.ctx.fillStyle = '#ffd700';
         this.ctx.beginPath();
-        this.ctx.moveTo(cx, y + 2);
-        this.ctx.lineTo(cx - 1, y + 4);
-        this.ctx.lineTo(cx, y + 5);
-        this.ctx.lineTo(cx + 1, y + 4);
+        this.ctx.moveTo(cx, y + 1);
+        this.ctx.lineTo(cx - 1.5, y + 3);
+        this.ctx.lineTo(cx + 1.5, y + 3);
         this.ctx.closePath();
         this.ctx.fill();
 
-        // 鹰眼
-        this.ctx.fillStyle = '#ffff00';
+        // 鹰眼（凶狠有神）
+        this.ctx.fillStyle = '#ff0000';
         this.ctx.beginPath();
-        this.ctx.arc(cx - 2, y + 6, 1, 0, Math.PI * 2);
+        this.ctx.arc(cx - 2, cy - 2, 1.2, 0, Math.PI * 2);
         this.ctx.fill();
         this.ctx.beginPath();
-        this.ctx.arc(cx + 2, y + 6, 1, 0, Math.PI * 2);
+        this.ctx.arc(cx + 2, cy - 2, 1.2, 0, Math.PI * 2);
         this.ctx.fill();
+
+        // 鹰眼瞳孔
+        this.ctx.fillStyle = '#000000';
+        this.ctx.beginPath();
+        this.ctx.arc(cx - 2, cy - 2, 0.5, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(cx + 2, cy - 2, 0.5, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 鹰眼高光
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.beginPath();
+        this.ctx.arc(cx - 2.3, cy - 2.3, 0.3, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(cx + 1.7, cy - 2.3, 0.3, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 喙（锐利）
+        this.ctx.fillStyle = '#ff8c00';
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx - 1.5, cy);
+        this.ctx.lineTo(cx, cy + 3);
+        this.ctx.lineTo(cx + 1.5, cy);
+        this.ctx.closePath();
+        this.ctx.fill();
+
+        // 下颌
+        this.ctx.fillStyle = '#cc6600';
+        this.ctx.fillRect(cx - 1, cy + 1, 2, 1);
+
+        // 嘴内阴影
+        this.ctx.fillStyle = '#8b4500';
+        this.ctx.fillRect(cx - 0.5, cy + 1, 1, 1);
+
+        // 雄鹰胸部
+        const chestGrad = this.ctx.createLinearGradient(cx, cy, cx, cy + 4);
+        chestGrad.addColorStop(0, '#ffd700');
+        chestGrad.addColorStop(1, '#b8860b');
+        this.ctx.fillStyle = chestGrad;
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx, cy);
+        this.ctx.lineTo(cx - 3, cy + 4);
+        this.ctx.lineTo(cx + 3, cy + 4);
+        this.ctx.closePath();
+        this.ctx.fill();
+
+        // 翅膀展开
+        this.ctx.fillStyle = '#8b6914';
+        this.ctx.beginPath();
+        this.ctx.moveTo(x + 2, cy);
+        this.ctx.lineTo(x + 1, cy - 2);
+        this.ctx.lineTo(x + 4, cy + 1);
+        this.ctx.closePath();
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.moveTo(x + TILE - 2, cy);
+        this.ctx.lineTo(x + TILE - 1, cy - 2);
+        this.ctx.lineTo(x + TILE - 4, cy + 1);
+        this.ctx.closePath();
+        this.ctx.fill();
+
+        // 鹰爪装饰
+        this.ctx.fillStyle = '#ffd700';
+        this.ctx.fillRect(cx - 2, cy + 4, 1, 2);
+        this.ctx.fillRect(cx + 1, cy + 4, 1, 2);
+        this.ctx.fillRect(cx - 1, cy + 4, 1, 2);
+
+        // 底部装饰线
+        this.ctx.strokeStyle = '#ff6600';
+        this.ctx.lineWidth = 0.5;
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx - 4, cy + 6);
+        this.ctx.lineTo(cx + 4, cy + 6);
+        this.ctx.stroke();
     }
 
     _drawPlayerFallback(x, y, dir) {
