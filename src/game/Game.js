@@ -1248,31 +1248,27 @@ export class Game {
         if (!brick) return 0;
 
         // 确定子弹命中哪个8x8子块
-        // bx, by是子弹中心坐标
-        const localX = bx - tx * TILE;  // 0-15
-        const localY = by - ty * TILE;  // 0-15
+        const localX = bx - tx * TILE;
+        const localY = by - ty * TILE;
 
         // 子块索引: 0=左上, 1=右上, 2=左下, 3=右下
         const subIdx = (localY < 8 ? 0 : 2) + (localX >= 8 ? 1 : 0);
 
         let destroyed = 0;
 
-        // 先标记被击中的子块为闪烁状态（1帧）
+        // 标记被击中的子块为闪烁状态（1帧后消失）
         if (brick[subIdx] === 1) {
-            brick[subIdx] = 2;  // 闪烁状态
+            brick[subIdx] = 2;
             destroyed = 1;
         }
 
         // 如果是强化子弹且还有配额，随机再摧毁一个相邻子块
         if (count > 1) {
-            // 找一个已存在但未闪烁的相邻子块
             const adjacent = [];
             if (subIdx === 0 || subIdx === 1) {
-                // 上排，尝试找下排的
                 if (brick[2] === 1) adjacent.push(2);
                 if (brick[3] === 1) adjacent.push(3);
             } else {
-                // 下排，尝试找上排的
                 if (brick[0] === 1) adjacent.push(0);
                 if (brick[1] === 1) adjacent.push(1);
             }
@@ -1283,8 +1279,10 @@ export class Game {
             }
         }
 
-        // 检查是否所有子块都已消失
-        if (brick[0] === 0 && brick[1] === 0 && brick[2] === 0 && brick[3] === 0) {
+        // 立即更新碰撞体：检查是否所有子块都已消失（包括闪烁中）
+        // 状态0=已消失, 状态1=存在, 状态2=闪烁中(即将消失)
+        const allDestroyed = (brick[0] !== 1) && (brick[1] !== 1) && (brick[2] !== 1) && (brick[3] !== 1);
+        if (allDestroyed) {
             this.map[ty][tx] = T_EMPTY;
             this.brickState[ty][tx] = null;
         }
