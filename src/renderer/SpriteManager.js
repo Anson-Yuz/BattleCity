@@ -1,106 +1,197 @@
 /**
- * SpriteManager - Battle City (1985) 精灵图管理器
- * 使用单张 Miscellaneous.png (128x128格, 每格8x8像素)
- * 布局参考 Spriters-Resource Battle City
+ * SpriteManager - Battle City (1985) 纯色绘制版本
+ * 根据 game-ui-elements.html 设计，使用 fillRect 绘制所有元素
  */
 
 export class SpriteManager {
     constructor(ctx) {
         this.ctx = ctx;
-        this.sprite = null;
-        this.loaded = false;
         this.T = 8;  // 每格8像素
 
-        // 精灵图布局 (128x128格, 每格8x8像素)
-        // 行0-3: 玩家坦克 (4方向)
-        // 行4-7: 敌方轻型坦克 (灰)
-        // 行8-11: 敌方速度坦克 (蓝)
-        // 行12-15: 敌方中型坦克 (绿)
-        // 行16-19: 敌方重型坦克 (深蓝)
-        // 行20-23: 红色闪烁坦克
-        // 行24-31: 更多坦克变体
-        // 行32-35: 地形 (砖/钢/水/森林/冰)
-        // 行36-39: 基地相关
-        // 行40-47: 道具
-        // 行48-55: 子弹
-        // 行56-63: 爆炸
-        // 行64+: HUD/字体/其他
+        // 颜色定义 - 从 game-ui-elements.html
+        this.COLORS = {
+            // 玩家坦克 - 沙漠色
+            PLAYER_BODY: '#c19a6b',
+            PLAYER_DARK: '#8b7355',
+            PLAYER_LIGHT: '#d4b896',
+
+            // 敌方坦克 - 灰色复古
+            ENEMY_LIGHT: '#888888',
+            ENEMY_SPEED: '#00BFFF',
+            ENEMY_MEDIUM: '#32CD32',
+            ENEMY_HEAVY: '#4169E1',
+            ENEMY_BOSS: '#FF4444',
+
+            // 子弹
+            BULLET_PLAYER: '#ffff00',
+            BULLET_ENEMY: '#ffcc00',
+
+            // 地形
+            BRICK: '#5c3a21',
+            BRICK_MORTAR: '#2a1a0f',
+            STEEL: '#505050',
+            STEEL_LIGHT: '#707070',
+            STEEL_DARK: '#303030',
+            WATER: '#1e90ff',
+            WATER_DARK: '#00bfff',
+            FOREST: '#228b22',
+            FOREST_DARK: '#006400',
+            ICE: '#b0e0e6',
+
+            // 基地
+            BASE_GOLD: '#ffcc00',
+            BASE_GOLD_DARK: '#cc9900',
+            BASE_STEEL: '#606060',
+
+            // 爆炸
+            EXPLOSION_CORE: '#ffffcc',
+            EXPLOSION_MID: '#ffcc00',
+            EXPLOSION_OUTER: '#ff6600',
+
+            // 道具
+            POWERUP_STAR: '#ffcc00',
+            POWERUP_BOMB: '#333333',
+            POWERUP_CLOCK: '#00d4ff',
+            POWERUP_HELMET: '#ffcc00',
+            POWERUP_SHOVEL: '#8b4513',
+            POWERUP_TANK: '#32CD32',
+
+            // HUD
+            HUD_TEXT: '#ffffff',
+        };
     }
 
     async load() {
-        try {
-            const img = new Image();
-            await new Promise((resolve, reject) => {
-                img.onload = resolve;
-                img.onerror = reject;
-                img.src = './src/assets/Miscellaneous.png';
-            });
-            this.sprite = img;
-            this.loaded = true;
-            console.log('Sprite loaded:', img.width, 'x', img.height);
-        } catch (e) {
-            console.warn('Sprite load failed, falling back to fillRect:', e);
-            this.loaded = false;
-        }
+        this.loaded = false;
+        console.log('SpriteManager: using pure color rendering (game-ui-elements style)');
     }
 
     /**
-     * 绘制精灵
+     * 颜色加深
      */
-    draw(col, row, x, y, w = 8, h = 8) {
-        if (!this.sprite) return;
-        this.ctx.drawImage(
-            this.sprite,
-            col * this.T, row * this.T, w, h,
-            x, y, w, h
-        );
+    _shadeColor(color, percent) {
+        const num = parseInt(color.replace('#', ''), 16);
+        const amt = Math.round(2.55 * percent);
+        const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+        const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00FF) + amt));
+        const B = Math.max(0, Math.min(255, (num & 0x0000FF) + amt));
+        return '#' + (0x1000000 + R * 0x10000 + G * 0x100 + B).toString(16).slice(1);
     }
 
     /**
-     * 绘制2x2格 (16x16)
+     * 绘制矩形
      */
-    draw2x2(col, row, x, y) {
-        this.draw(col, row, x, y, 16, 16);
-    }
-
-    /**
-     * 绘制4x4格 (32x32)
-     */
-    draw4x4(col, row, x, y) {
-        this.draw(col, row, x, y, 32, 32);
+    drawRect(x, y, w, h, color) {
+        this.ctx.fillStyle = color;
+        this.ctx.fillRect(x, y, w, h);
     }
 
     // ========== 坦克绘制 ==========
 
     /**
-     * 绘制玩家坦克 (16x16, 4方向)
+     * 绘制玩家坦克 (16x16)
      */
     drawPlayerTank(x, y, dir, frame = 0) {
-        if (!this.loaded) return false;
-        // 玩家坦克: 行0-3, 每行4个方向帧
-        const baseRow = 0;
-        const row = baseRow + (frame % 2);
-        const col = dir;
-        this.draw2x2(col, row, x, y);
+        const ctx = this.ctx;
+        const color = this.COLORS.PLAYER_BODY;
+        const darker = this.COLORS.PLAYER_DARK;
+        const lighter = this.COLORS.PLAYER_LIGHT;
+
+        ctx.save();
+        ctx.translate(x + 8, y + 8);
+        ctx.rotate(dir * Math.PI / 2);
+
+        // 履带
+        ctx.fillStyle = darker;
+        ctx.fillRect(-7, -6, 3, 12);
+        ctx.fillRect(4, -6, 3, 12);
+
+        // 履带细节
+        ctx.fillStyle = color;
+        const trackOffset = (frame % 4) * 1;
+        for (let i = -1; i <= 1; i++) {
+            ctx.fillRect(-6, i * 3 + trackOffset - 1, 2, 2);
+            ctx.fillRect(5, i * 3 + trackOffset - 1, 2, 2);
+        }
+
+        // 车身
+        ctx.fillStyle = color;
+        ctx.fillRect(-4, -4, 8, 8);
+        ctx.fillStyle = darker;
+        ctx.fillRect(-4, -4, 8, 1);
+        ctx.fillRect(-4, 3, 8, 1);
+        ctx.fillStyle = lighter;
+        ctx.fillRect(-3, -3, 6, 1);
+
+        // 炮塔
+        ctx.fillStyle = darker;
+        ctx.fillRect(-3, -3, 6, 6);
+        ctx.fillStyle = color;
+        ctx.fillRect(-1, -8, 2, 6);  // 炮管
+        ctx.fillStyle = lighter;
+        ctx.fillRect(-1, -8, 2, 1);  // 炮管高光
+
+        ctx.restore();
         return true;
     }
 
     /**
-     * 绘制敌方坦克 (16x16, 4方向)
+     * 绘制敌方坦克 (16x16)
      */
     drawEnemyTank(x, y, type, dir, frame = 0, isFlashing = false) {
-        if (!this.loaded) return false;
-        // 敌方坦克:
-        // type 0: 行4-5 (轻型/灰)
-        // type 1: 行8-9 (速度/蓝)
-        // type 2: 行12-13 (中型/绿)
-        // type 3: 行16-17 (重型/深蓝)
-        // type 4: 行20-21 (红色闪烁)
-        const rowMap = [4, 8, 12, 16, 20];
-        const baseRow = rowMap[type] || 4;
-        const row = baseRow + (frame % 2);
-        const col = dir;
-        this.draw2x2(col, row, x, y);
+        const ctx = this.ctx;
+
+        // 根据类型选择颜色
+        const colors = [
+            [this.COLORS.ENEMY_LIGHT, '#666666', '#aaaaaa'],    // 轻型
+            [this.COLORS.ENEMY_SPEED, '#0099cc', '#66ddff'],    // 速度型
+            [this.COLORS.ENEMY_MEDIUM, '#228822', '#66ff66'],   // 中型
+            [this.COLORS.ENEMY_HEAVY, '#2a4a8a', '#6699ff'],    // 重型
+            [this.COLORS.ENEMY_BOSS, '#aa2222', '#ff6666'],     // BOSS
+        ];
+        const [bodyColor, darkColor, lightColor] = colors[type] || colors[0];
+
+        // 闪烁效果
+        const displayColor = isFlashing && Math.floor(frame / 4) % 2 === 0
+            ? this.COLORS.ENEMY_BOSS : bodyColor;
+        const displayDark = isFlashing && Math.floor(frame / 4) % 2 === 0
+            ? '#aa2222' : darkColor;
+
+        ctx.save();
+        ctx.translate(x + 8, y + 8);
+        ctx.rotate(dir * Math.PI / 2);
+
+        // 履带
+        ctx.fillStyle = displayDark;
+        ctx.fillRect(-7, -6, 3, 12);
+        ctx.fillRect(4, -6, 3, 12);
+
+        // 履带细节
+        ctx.fillStyle = displayColor;
+        const trackOffset = (frame % 4) * 1;
+        for (let i = -1; i <= 1; i++) {
+            ctx.fillRect(-6, i * 3 + trackOffset - 1, 2, 2);
+            ctx.fillRect(5, i * 3 + trackOffset - 1, 2, 2);
+        }
+
+        // 车身
+        ctx.fillStyle = displayColor;
+        ctx.fillRect(-4, -4, 8, 8);
+        ctx.fillStyle = displayDark;
+        ctx.fillRect(-4, -4, 8, 1);
+        ctx.fillRect(-4, 3, 8, 1);
+        ctx.fillStyle = lightColor;
+        ctx.fillRect(-3, -3, 6, 1);
+
+        // 炮塔
+        ctx.fillStyle = displayDark;
+        ctx.fillRect(-3, -3, 6, 6);
+        ctx.fillStyle = displayColor;
+        ctx.fillRect(-1, -8, 2, 6);  // 炮管
+        ctx.fillStyle = lightColor;
+        ctx.fillRect(-1, -8, 2, 1);  // 炮管高光
+
+        ctx.restore();
         return true;
     }
 
@@ -108,49 +199,312 @@ export class SpriteManager {
 
     /**
      * 绘制地形 (16x16)
-     * tileType: 0=空, 1=砖, 2=钢, 3=水, 4=森林, 5=冰
      */
     drawTile(x, y, tileType) {
-        if (!this.loaded) return false;
-        // 地形在行32开始
-        // 根据实际布局调整
-        const layout = {
-            0: [0, 32],   // 空地
-            1: [1, 32],   // 砖墙
-            2: [2, 32],   // 钢铁
-            3: [3, 32],   // 水
-            4: [0, 33],   // 森林
-            5: [1, 33],   // 冰
-        };
-        const pos = layout[tileType];
-        if (!pos) return false;
-        this.draw2x2(pos[0], pos[1], x, y);
+        const ctx = this.ctx;
+
+        switch (tileType) {
+            case 1: // 砖墙
+                this._drawBrickTile(x, y);
+                break;
+            case 2: // 钢铁
+                this._drawSteelTile(x, y);
+                break;
+            case 3: // 水
+                this._drawWaterTile(x, y);
+                break;
+            case 4: // 森林
+                this._drawForestTile(x, y);
+                break;
+            case 5: // 冰
+                this._drawIceTile(x, y);
+                break;
+            default: // 空地
+                break;
+        }
         return true;
+    }
+
+    /**
+     * 绘制砖墙
+     */
+    _drawBrickTile(x, y) {
+        const ctx = this.ctx;
+        const T = 16;
+        const brickW = 7;
+        const brickH = 3;
+        const mortar = 1;
+
+        // 底层
+        ctx.fillStyle = '#3d2817';
+        ctx.fillRect(x, y, T, T);
+
+        // 砖块
+        for (let row = 0; row < 4; row++) {
+            const offset = (row % 2) * (brickW / 2);
+            for (let col = -1; col < 3; col++) {
+                const bx = x + col * (brickW + mortar) + offset;
+                const by = y + row * (brickH + mortar) + 1;
+
+                if (bx < x || bx + brickW > x + T) continue;
+
+                // 砖块渐变
+                const gradient = ctx.createLinearGradient(bx, by, bx, by + brickH);
+                gradient.addColorStop(0, '#6d4a31');
+                gradient.addColorStop(0.5, '#5c3a21');
+                gradient.addColorStop(1, '#4a2a15');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(bx, by, Math.min(brickW, x + T - bx), brickH);
+
+                // 高光
+                ctx.fillStyle = 'rgba(255,255,255,0.1)';
+                ctx.fillRect(bx, by, Math.min(brickW, x + T - bx), 1);
+            }
+        }
+
+        // 砖缝
+        ctx.fillStyle = this.COLORS.BRICK_MORTAR;
+        ctx.fillRect(x, y + 4, T, 1);
+        ctx.fillRect(x, y + 8, T, 1);
+        ctx.fillRect(x, y + 12, T, 1);
+    }
+
+    /**
+     * 绘制钢铁墙
+     */
+    _drawSteelTile(x, y) {
+        const ctx = this.ctx;
+        const T = 16;
+
+        // 底层
+        ctx.fillStyle = '#1a1a1a';
+        ctx.fillRect(x, y, T, T);
+
+        // 钢铁板块
+        const plateW = 6;
+        const plateH = 6;
+
+        // 左上板块
+        this._drawSteelPlate(ctx, x + 1, y + 1, plateW, plateH);
+        // 右上板块
+        this._drawSteelPlate(ctx, x + 9, y + 1, plateW, plateH);
+        // 左下板块
+        this._drawSteelPlate(ctx, x + 1, y + 9, plateW, plateH);
+        // 右下板块
+        this._drawSteelPlate(ctx, x + 9, y + 9, plateW, plateH);
+
+        // 接缝
+        ctx.fillStyle = '#222';
+        ctx.fillRect(x + 7, y, 2, T);
+        ctx.fillRect(x, y + 7, T, 2);
+    }
+
+    /**
+     * 绘制钢铁板块
+     */
+    _drawSteelPlate(ctx, x, y, w, h) {
+        // 板块渐变
+        const gradient = ctx.createLinearGradient(x, y, x + w, y + h);
+        gradient.addColorStop(0, '#606060');
+        gradient.addColorStop(0.3, '#707070');
+        gradient.addColorStop(0.5, '#606060');
+        gradient.addColorStop(0.7, '#505050');
+        gradient.addColorStop(1, '#404040');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(x, y, w, h);
+
+        // 高光边缘
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.fillRect(x, y, w, 1);
+        ctx.fillRect(x, y, 1, h);
+
+        // 阴影边缘
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(x, y + h - 1, w, 1);
+        ctx.fillRect(x + w - 1, y, 1, h);
+
+        // 铆钉
+        ctx.fillStyle = '#888';
+        ctx.beginPath();
+        ctx.arc(x + 2, y + 2, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + w - 2, y + 2, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + 2, y + h - 2, 1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + w - 2, y + h - 2, 1, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    /**
+     * 绘制水
+     */
+    _drawWaterTile(x, y) {
+        const ctx = this.ctx;
+        const T = 16;
+
+        ctx.fillStyle = '#1a5f8a';
+        ctx.fillRect(x, y, T, T);
+
+        // 波浪
+        ctx.fillStyle = 'rgba(30, 144, 255, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(x, y + 6);
+        for (let i = 0; i <= T; i += 4) {
+            const wx = x + i;
+            const wy = y + 6 + Math.sin((i + 8) * 0.4) * 2;
+            ctx.lineTo(wx, wy);
+        }
+        ctx.lineTo(x + T, y + T);
+        ctx.lineTo(x, y + T);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(0, 191, 255, 0.4)';
+        ctx.beginPath();
+        ctx.moveTo(x, y + 11);
+        for (let i = 0; i <= T; i += 4) {
+            const wx = x + i;
+            const wy = y + 11 + Math.sin((i + 4) * 0.5) * 2;
+            ctx.lineTo(wx, wy);
+        }
+        ctx.lineTo(x + T, y + T);
+        ctx.lineTo(x, y + T);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    /**
+     * 绘制森林
+     */
+    _drawForestTile(x, y) {
+        const ctx = this.ctx;
+        const T = 16;
+
+        ctx.fillStyle = '#0d3d0d';
+        ctx.fillRect(x, y, T, T);
+
+        // 草地
+        ctx.fillStyle = this.COLORS.FOREST;
+        for (let i = 0; i < 8; i++) {
+            const gx = x + (i % 4) * 4 + 2;
+            const gy = y + Math.floor(i / 4) * 8 + 4;
+
+            ctx.beginPath();
+            ctx.moveTo(gx, gy + 4);
+            ctx.quadraticCurveTo(gx + 1, gy + 2, gx + 2, gy);
+            ctx.quadraticCurveTo(gx + 3, gy + 2, gx + 4, gy + 4);
+            ctx.fill();
+        }
+
+        // 深色斑点
+        ctx.fillStyle = 'rgba(0, 50, 0, 0.3)';
+        ctx.beginPath();
+        ctx.arc(x + 4, y + 4, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + 12, y + 10, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    /**
+     * 绘制冰
+     */
+    _drawIceTile(x, y) {
+        const ctx = this.ctx;
+        const T = 16;
+
+        // 底层冰蓝渐变
+        const gradient = ctx.createLinearGradient(x, y, x + T, y + T);
+        gradient.addColorStop(0, '#c0e8f8');
+        gradient.addColorStop(0.5, '#a0d0e0');
+        gradient.addColorStop(1, '#80c0d0');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(x, y, T, T);
+
+        // 裂纹
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x + 8, y + 8);
+        ctx.lineTo(x + 4, y + 2);
+        ctx.moveTo(x + 8, y + 8);
+        ctx.lineTo(x + 14, y + 6);
+        ctx.moveTo(x + 8, y + 8);
+        ctx.lineTo(x + 12, y + 14);
+        ctx.moveTo(x + 8, y + 8);
+        ctx.lineTo(x + 2, y + 12);
+        ctx.stroke();
+
+        // 高光
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.beginPath();
+        ctx.ellipse(x + 4, y + 4, 3, 2, -0.5, 0, Math.PI * 2);
+        ctx.fill();
     }
 
     /**
      * 绘制砖墙8x8子块
      */
     drawBrickSubBlock(x, y, subIdx) {
-        if (!this.loaded) return false;
-        // 砖墙在行32列1, 每个8x8子块
-        const sx = 1 * 16 + (subIdx % 2) * 8;
-        const sy = 32 * 8 + (subIdx < 2 ? 0 : 8);
-        this.draw(sx / 8, sy / 8, x, y, 8, 8);
+        const ctx = this.ctx;
+
+        // 确定子块在16x16中的位置
+        const bx = x + (subIdx % 2) * 8;
+        const by = y + Math.floor(subIdx / 2) * 8;
+
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(bx, by, 8, 8);
+
+        // 砖纹
+        ctx.fillStyle = '#4a2a15';
+        ctx.fillRect(bx + 1, by + 1, 3, 2);
+        ctx.fillRect(bx + 5, by + 4, 2, 2);
+
+        // 高光
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
+        ctx.fillRect(bx, by, 8, 1);
+        ctx.fillRect(bx, by, 1, 8);
         return true;
     }
 
     // ========== 子弹绘制 ==========
 
     /**
-     * 绘制子弹 (8x8)
+     * 绘制子弹
      */
     drawBullet(x, y, isPlayer = true) {
-        if (!this.loaded) return false;
-        // 子弹在行48
-        // 玩家子弹=列0, 敌人子弹=列1
-        const col = isPlayer ? 0 : 1;
-        this.draw(col, 48, x - 4, y - 4, 8, 8);
+        const ctx = this.ctx;
+        const color = isPlayer ? this.COLORS.BULLET_PLAYER : this.COLORS.BULLET_ENEMY;
+
+        // 发光
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.3;
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 子弹核心
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 4;
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 高光
+        ctx.fillStyle = '#fff';
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        ctx.arc(x - 0.5, y - 0.5, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
         return true;
     }
 
@@ -160,18 +514,40 @@ export class SpriteManager {
      * 绘制爆炸
      */
     drawExplosion(x, y, frame = 0, type = 'normal') {
-        if (!this.loaded) return false;
-        const maxFrames = type === 'base' ? 30 : 20;
+        const ctx = this.ctx;
+        const maxFrames = type === 'base' ? 40 : 30;
+        const progress = Math.min(1, frame / maxFrames);
 
-        if (type === 'base') {
-            // 基地爆炸: 32x32, 行56-57
-            const frameIdx = Math.min(2, Math.floor(frame / 10));
-            this.draw4x4(frameIdx, 56, x - 16, y - 16);
-        } else {
-            // 普通爆炸: 16x16, 行60-61
-            const frameIdx = Math.min(5, Math.floor(frame / (maxFrames / 6)));
-            this.draw2x2(frameIdx, 60, x - 8, y - 8);
+        const maxRadius = type === 'base' ? 20 : 12;
+        const radius = progress * maxRadius;
+        const alpha = 1 - progress;
+
+        // 核心渐变
+        const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        gradient.addColorStop(0, `rgba(255, 255, 200, ${alpha})`);
+        gradient.addColorStop(0.3, `rgba(255, 200, 50, ${alpha * 0.8})`);
+        gradient.addColorStop(1, `rgba(200, 50, 0, 0)`);
+
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 方块碎片
+        if (progress < 0.6) {
+            const debrisCount = type === 'base' ? 8 : 5;
+            for (let i = 0; i < debrisCount; i++) {
+                const angle = (i / debrisCount) * Math.PI * 2 + progress * 3;
+                const dist = radius * 0.8;
+                const dx = x + Math.cos(angle) * dist;
+                const dy = y + Math.sin(angle) * dist;
+                const size = 2 + (1 - progress) * 2;
+
+                ctx.fillStyle = `rgba(255, ${150 - progress * 100}, 50, ${alpha})`;
+                ctx.fillRect(dx - size/2, dy - size/2, size, size);
+            }
         }
+
         return true;
     }
 
@@ -179,27 +555,221 @@ export class SpriteManager {
 
     /**
      * 绘制道具 (16x16)
-     * type: 0=星星, 1=炸弹, 2=时钟, 3=头盔, 4=铲子, 5=坦克
      */
     drawPowerup(x, y, type) {
-        if (!this.loaded) return false;
-        // 道具在行40-43
-        const col = type % 4;
-        const row = 40 + Math.floor(type / 4);
-        this.draw2x2(col, row, x, y);
+        const ctx = this.ctx;
+        const cx = x + 8, cy = y + 8;
+
+        switch(type) {
+            case 0: // 星星 - 火力
+                this._drawStar(ctx, cx, cy, 6, this.COLORS.POWERUP_STAR);
+                break;
+            case 1: // 炸弹
+                this._drawBomb(ctx, cx, cy);
+                break;
+            case 2: // 时钟
+                this._drawClock(ctx, cx, cy);
+                break;
+            case 3: // 头盔
+                this._drawHelmet(ctx, cx, cy);
+                break;
+            case 4: // 铲子
+                this._drawShovel(ctx, cx, cy);
+                break;
+            case 5: // 坦克
+                this._drawPowerupTank(ctx, cx, cy);
+                break;
+        }
         return true;
+    }
+
+    _drawStar(ctx, cx, cy, r, color) {
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+            const angle = (i * 72 - 90) * Math.PI / 180;
+            const outerR = r;
+            const innerR = r * 0.4;
+            const ox = cx + Math.cos(angle) * outerR;
+            const oy = cy + Math.sin(angle) * outerR;
+            const ix = cx + Math.cos(angle + 36 * Math.PI / 180) * innerR;
+            const iy = cy + Math.sin(angle + 36 * Math.PI / 180) * innerR;
+            if (i === 0) ctx.moveTo(ox, oy);
+            else ctx.lineTo(ox, oy);
+            ctx.lineTo(ix, iy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    }
+
+    _drawBomb(ctx, cx, cy) {
+        ctx.fillStyle = '#333';
+        ctx.shadowColor = '#ff6600';
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(cx, cy + 1, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffcc00';
+        ctx.fillRect(cx - 1, cy - 7, 2, 5);
+        ctx.fillStyle = '#ff6600';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 7, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    }
+
+    _drawClock(ctx, cx, cy) {
+        ctx.fillStyle = '#fff';
+        ctx.shadowColor = '#00d4ff';
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#333';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, cy - 3);
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + 3, cy);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+    }
+
+    _drawHelmet(ctx, cx, cy) {
+        ctx.fillStyle = '#ffcc00';
+        ctx.shadowColor = '#ffcc00';
+        ctx.shadowBlur = 6;
+        ctx.beginPath();
+        ctx.arc(cx, cy + 1, 6, Math.PI, 0, false);
+        ctx.fill();
+        ctx.fillRect(cx - 6, cy + 1, 12, 3);
+        ctx.shadowBlur = 0;
+    }
+
+    _drawShovel(ctx, cx, cy) {
+        ctx.fillStyle = '#8b4513';
+        ctx.fillRect(cx - 1, cy - 5, 3, 10);
+        ctx.fillStyle = '#666';
+        ctx.fillRect(cx - 4, cy + 2, 8, 4);
+    }
+
+    _drawPowerupTank(ctx, cx, cy) {
+        ctx.fillStyle = '#32CD32';
+        ctx.shadowColor = '#32CD32';
+        ctx.shadowBlur = 6;
+        ctx.fillRect(cx - 4, cy - 2, 8, 6);
+        ctx.fillRect(cx - 1, cy - 6, 2, 5);
+        ctx.shadowBlur = 0;
     }
 
     // ========== 基地绘制 ==========
 
     /**
-     * 绘制基地 (16x16, 但显示区域24x24)
+     * 绘制基地
      */
     drawBase(x, y, isSteel = false) {
-        if (!this.loaded) return false;
-        // 基地在行36-37
-        const row = isSteel ? 37 : 36;
-        this.draw2x2(0, row, x, y);
+        const ctx = this.ctx;
+        const cx = x + 8, cy = y + 8;
+        const T = 16;
+
+        if (isSteel) {
+            // 钢铁基地
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(x, y, T, T);
+
+            // 菱形金属
+            const gradient = ctx.createLinearGradient(x, y, x + T, y + T);
+            gradient.addColorStop(0, '#707070');
+            gradient.addColorStop(0.3, '#909090');
+            gradient.addColorStop(0.5, '#808080');
+            gradient.addColorStop(0.7, '#606060');
+            gradient.addColorStop(1, '#505050');
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.moveTo(cx, y + 1);
+            ctx.lineTo(x + T - 1, cy);
+            ctx.lineTo(cx, y + T - 1);
+            ctx.lineTo(x + 1, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            // 高光边缘
+            ctx.strokeStyle = '#aaa';
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, y + 1);
+            ctx.lineTo(x + T - 1, cy);
+            ctx.stroke();
+
+            // 中心铆钉
+            ctx.fillStyle = '#888';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            // 金色雄鹰基地
+            ctx.fillStyle = '#1a1510';
+            ctx.fillRect(x, y, T, T);
+
+            // 外发光
+            ctx.shadowColor = '#ffcc00';
+            ctx.shadowBlur = 6;
+
+            // 金色菱形
+            const gradient = ctx.createLinearGradient(x, y, x + T, y + T);
+            gradient.addColorStop(0, '#ffe066');
+            gradient.addColorStop(0.3, '#ffcc00');
+            gradient.addColorStop(0.6, '#ffaa00');
+            gradient.addColorStop(1, '#cc6600');
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.moveTo(cx, y + 1);
+            ctx.lineTo(x + T - 1, cy);
+            ctx.lineTo(cx, y + T - 1);
+            ctx.lineTo(x + 1, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+
+            // 内部暗色
+            ctx.fillStyle = 'rgba(139, 90, 0, 0.6)';
+            ctx.beginPath();
+            ctx.moveTo(cx, y + 4);
+            ctx.lineTo(x + T - 4, cy);
+            ctx.lineTo(cx, y + T - 4);
+            ctx.lineTo(x + 4, cy);
+            ctx.closePath();
+            ctx.fill();
+
+            // 雄鹰眼睛
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+            ctx.arc(cx - 2, cy - 1, 1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(cx + 2, cy - 1, 1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 喙
+            ctx.fillStyle = '#ffa500';
+            ctx.beginPath();
+            ctx.moveTo(cx - 1, cy + 1);
+            ctx.lineTo(cx, cy + 4);
+            ctx.lineTo(cx + 1, cy + 1);
+            ctx.closePath();
+            ctx.fill();
+        }
         return true;
     }
 
@@ -209,9 +779,11 @@ export class SpriteManager {
      * 绘制小坦克图标 (8x8)
      */
     drawMiniTank(x, y) {
-        if (!this.loaded) return false;
-        // HUD坦克在行64
-        this.draw(0, 64, x, y, 8, 8);
+        const ctx = this.ctx;
+        ctx.fillStyle = this.COLORS.PLAYER_BODY;
+        ctx.fillRect(x + 1, y + 1, 6, 6);
+        ctx.fillStyle = this.COLORS.PLAYER_DARK;
+        ctx.fillRect(x + 3, y + 1, 2, 4);
         return true;
     }
 
@@ -219,9 +791,10 @@ export class SpriteManager {
      * 绘制数字 (8x8)
      */
     drawNumber(num, x, y) {
-        if (!this.loaded || num < 0 || num > 9) return false;
-        // 数字在行70
-        this.draw(num, 70, x, y, 8, 8);
+        const ctx = this.ctx;
+        ctx.fillStyle = this.COLORS.HUD_TEXT;
+        ctx.font = '8px monospace';
+        ctx.fillText(num.toString(), x, y + 8);
         return true;
     }
 
@@ -229,14 +802,10 @@ export class SpriteManager {
      * 绘制字母 (8x8)
      */
     drawChar(char, x, y) {
-        if (!this.loaded) return false;
-        // A-Z在行65-69, 0-9在行70
-        const charMap = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-        const idx = charMap.indexOf(char.toUpperCase());
-        if (idx === -1) return false;
-        const row = idx < 10 ? 70 : 65 + Math.floor((idx - 10) / 4);
-        const col = idx < 10 ? idx : (idx - 10) % 4;
-        this.draw(col, row, x, y, 8, 8);
+        const ctx = this.ctx;
+        ctx.fillStyle = this.COLORS.HUD_TEXT;
+        ctx.font = '8px monospace';
+        ctx.fillText(char.toUpperCase(), x, y + 8);
         return true;
     }
 
@@ -244,9 +813,10 @@ export class SpriteManager {
      * 绘制旗帜
      */
     drawFlag(x, y) {
-        if (!this.loaded) return false;
-        // 旗帜在行38
-        this.draw2x2(0, 38, x, y);
+        const ctx = this.ctx;
+        ctx.fillStyle = this.COLORS.POWERUP_STAR;
+        ctx.fillRect(x + 7, y + 1, 1, 14);
+        ctx.fillRect(x + 5, y + 1, 5, 3);
         return true;
     }
 
@@ -254,8 +824,9 @@ export class SpriteManager {
      * 绘制"I"标记
      */
     drawI(x, y) {
-        if (!this.loaded) return false;
-        this.draw(2, 70, x, y, 8, 8);  // 假设在行70列2
+        const ctx = this.ctx;
+        ctx.fillStyle = this.COLORS.HUD_TEXT;
+        ctx.fillRect(x + 3, y + 1, 2, 6);
         return true;
     }
 
@@ -263,8 +834,9 @@ export class SpriteManager {
      * 绘制"-"分隔符
      */
     drawDash(x, y) {
-        if (!this.loaded) return false;
-        this.draw(1, 70, x, y, 8, 8);  // 假设在行70列1
+        const ctx = this.ctx;
+        ctx.fillStyle = this.COLORS.HUD_TEXT;
+        ctx.fillRect(x + 1, y + 3, 6, 2);
         return true;
     }
 }
