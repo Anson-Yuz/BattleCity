@@ -31,13 +31,13 @@ const T_EMPTY = 0, T_BRICK = 1, T_STEEL = 2, T_WATER = 3, T_FOREST = 4, T_ICE = 
 // ========== 敌人类型 ==========
 const E_LIGHT = 0, E_SPEED = 1, E_MEDIUM = 2, E_HEAVY = 3, E_RED = 4;
 
-// ========== 敌人属性表（原版FC数据） ==========
+// ========== 敌人属性表（调优：降低难度） ==========
 const ENEMY_DATA = [
-    { hp: 1, speed: 1.0, score: 100, color: '#808080' },   // E_LIGHT Basic
-    { hp: 1, speed: 2.0, score: 200, color: '#00BFFF' },   // E_SPEED Fast
-    { hp: 1, speed: 1.0, score: 300, color: '#32CD32' },   // E_MEDIUM Power (速射型子弹3px/帧)
-    { hp: 4, speed: 1.0, score: 400, color: '#4169E1' },   // E_HEAVY Heavy
-    { hp: 1, speed: 1.0, score: 100, color: '#FF0000' }    // E_RED Target (继承原类型)
+    { hp: 1, speed: 0.8, score: 100, color: '#808080' },   // E_LIGHT Basic
+    { hp: 1, speed: 1.5, score: 200, color: '#00BFFF' },   // E_SPEED Fast
+    { hp: 1, speed: 0.8, score: 300, color: '#32CD32' },   // E_MEDIUM Power (降速)
+    { hp: 3, speed: 0.6, score: 400, color: '#4169E1' },   // E_HEAVY Heavy (降速降血)
+    { hp: 1, speed: 0.8, score: 100, color: '#FF0000' }    // E_RED Target
 ];
 
 // ========== 敌人固定出生配比（原版FC前三关） ==========
@@ -695,12 +695,12 @@ export class Game {
             e.x = Math.max(TILE, Math.min(e.x, (GRID_W - 2) * TILE));
             e.y = Math.max(TILE, Math.min(e.y, (GRID_H - 2) * TILE));
 
-            // 射击
+            // 射击 (降低频率让玩家更轻松)
             e.shootTimer--;
             if (e.shootTimer <= 0 && this.enemyBullets.length < this.maxEnemyBullets) {
-                if (Math.random() < 0.05) {  // 原版FC约5%射击概率
+                if (Math.random() < 0.03) {  // 原版FC约5%，降低到3%让玩家更轻松
                     this.enemyShoot(e);
-                    e.shootTimer = 60;
+                    e.shootTimer = 90;
                 }
             }
 
@@ -729,7 +729,7 @@ export class Game {
         const by = e.y + 6 + DY[e.dir] * 12;
 
         // 原版FC：中型/绿色坦克子弹速度3px/帧，其他2px/帧
-        const bulletSpeed = (e.type === E_MEDIUM) ? 3 : 2;
+        const bulletSpeed = (e.type === E_MEDIUM) ? 2.5 : 1.5;
 
         this.enemyBullets.push({
             x: bx, y: by, dir: e.dir, speed: bulletSpeed

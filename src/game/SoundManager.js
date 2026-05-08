@@ -33,44 +33,42 @@ export class SoundManager {
         this.bgmPlaying = false;
         this.bgmNodes = [];    // BGM节点引用
 
-        // BGM 旋律数据 (8-bit 洗脑风格)
+        // BGM 旋律数据 - 舒缓循环风格
         // 格式: [频率, 时长(ms)]
         this.BGM_MELODY = [
-            // 主旋律 - 洗脑循环
-            [261.63, 150], [329.63, 150], [392.00, 150], [329.63, 150],  // C4-E4-G4-E4
-            [261.63, 150], [392.00, 150], [329.63, 150], [261.63, 150],  // C4-G4-E4-C4
-            [293.66, 150], [349.23, 150], [440.00, 150], [349.23, 150],  // D4-F4-A4-F4
-            [261.63, 150], [329.63, 150], [392.00, 150], [523.25, 300],  // C4-E4-G4-C5
-            // 间奏
-            [523.25, 100], [493.88, 100], [440.00, 100], [392.00, 100],  // B5-A5-G5
-            [349.23, 100], [329.63, 100], [293.66, 100], [261.63, 150],  // F4-E4-D4
-            // 重复主旋律变奏
-            [329.63, 150], [392.00, 150], [440.00, 150], [392.00, 150],  // E4-G4-A4-G4
-            [329.63, 150], [392.00, 150], [329.63, 150], [261.63, 150],  // E4-G4-E4-C4
-            [293.66, 150], [349.23, 150], [392.00, 150], [440.00, 150],  // D4-F4-G4-A4
-            [523.25, 150], [493.88, 150], [440.00, 150], [392.00, 300],  // B5-A5-G5
+            // 主旋律 - 悠扬循环
+            [261.63, 300], [329.63, 300], [392.00, 300], [329.63, 300],  // C4-E4-G4-E4
+            [261.63, 300], [329.63, 300], [392.00, 300], [523.25, 450],  // C4-E4-G4-C5
+            [440.00, 300], [392.00, 300], [329.63, 300], [261.63, 300],  // A4-G4-E4-C4
+            [293.66, 300], [349.23, 300], [440.00, 300], [523.25, 450],  // D4-F4-A4-C5
+            // 下行旋律
+            [523.25, 300], [493.88, 300], [440.00, 300], [392.00, 300],  // B4-A4-G4-F4
+            [349.23, 300], [329.63, 300], [293.66, 300], [261.63, 600],  // F4-E4-D4-C4
+            // 重复主旋律
+            [261.63, 300], [329.63, 300], [392.00, 300], [440.00, 300],  // C4-E4-G4-A4
+            [392.00, 300], [329.63, 300], [261.63, 300], [293.66, 450],  // G4-E4-C4-D4
+            [329.63, 300], [392.00, 300], [440.00, 300], [523.25, 600],  // E4-G4-A4-C5
         ];
 
-        // 低音线
+        // 低音线 - 悠扬低音
         this.BGM_BASS = [
-            [130.81, 600], [130.81, 600],  // C3 每个音600ms
-            [146.83, 600], [146.83, 600],  // D3
-            [164.81, 600], [164.81, 600],  // E3
-            [174.61, 600], [174.61, 600],  // F3
-            [196.00, 600], [196.00, 600],  // G3
-            [174.61, 600], [174.61, 600],  // F3
-            [146.83, 600], [146.83, 600],  // D3
-            [130.81, 1200],                 // C3
+            [130.81, 1200],  // C3
+            [146.83, 1200],  // D3
+            [164.81, 1200],  // E3
+            [174.61, 1200],  // F3
+            [196.00, 1200],  // G3
+            [164.81, 1200],  // E3
+            [146.83, 1200],  // D3
+            [130.81, 2400],  // C3
         ];
 
-        // 鼓点节奏
+        // 鼓点节奏 - 更舒缓
         this.BGM_DRUM = [
-            // KICK - 低频鼓
-            [0, 300], [1, 300], [0, 300], [1, 300],
-            [0, 300], [1, 300], [0, 300], [1, 300],
-            // KICK + SNARE
-            [0, 300], [2, 300], [0, 300], [2, 300],
-            [0, 300], [2, 300], [0, 300], [2, 300],
+            // KICK - 低频鼓 (每600ms一下)
+            [0, 600], [1, 600], [0, 600], [1, 600],
+            [0, 600], [1, 600], [0, 600], [1, 600],
+            // KICK + SNARE (每1200ms)
+            [0, 1200], [2, 1200], [0, 1200], [2, 1200],
         ];
     }
 
@@ -144,8 +142,8 @@ export class SoundManager {
             osc.frequency.value = freq;
 
             const now = ctx.currentTime;
-            gain.gain.setValueAtTime(0.15 * this.masterVolume, now);
-            gain.gain.setValueAtTime(0.15 * this.masterVolume, now + duration/1000 * 0.7);
+            gain.gain.setValueAtTime(0.1 * this.masterVolume, now);
+            gain.gain.setValueAtTime(0.1 * this.masterVolume, now + duration/1000 * 0.8);
             gain.gain.exponentialRampToValueAtTime(0.001, now + duration/1000);
 
             osc.connect(gain);
@@ -171,7 +169,7 @@ export class SoundManager {
             osc.frequency.value = freq;
 
             const now = ctx.currentTime;
-            gain.gain.setValueAtTime(0.2 * this.masterVolume, now);
+            gain.gain.setValueAtTime(0.15 * this.masterVolume, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + duration/1000);
 
             osc.connect(gain);
@@ -192,27 +190,27 @@ export class SoundManager {
             const drumType = this.BGM_DRUM[drumIndex][1];
             const now = ctx.currentTime;
 
-            if (drumType === 300) { // KICK
+            if (drumType === 600) { // KICK
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
 
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(150, now);
-                osc.frequency.exponentialRampToValueAtTime(50, now + 0.1);
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
 
-                gain.gain.setValueAtTime(0.4 * this.masterVolume, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                gain.gain.setValueAtTime(0.3 * this.masterVolume, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
 
                 osc.connect(gain);
                 gain.connect(ctx.destination);
 
                 osc.start(now);
-                osc.stop(now + 0.15);
+                osc.stop(now + 0.2);
 
                 this.bgmNodes.push({ osc, gain });
-            } else if (drumType === 600) { // SNARE
-                // 噪声成分
-                const bufferSize = ctx.sampleRate * 0.1;
+            } else if (drumType === 1200) { // SNARE
+                // 噪声成分 - 更柔和
+                const bufferSize = ctx.sampleRate * 0.15;
                 const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
                 const data = buffer.getChannelData(0);
                 for (let i = 0; i < bufferSize; i++) {
@@ -225,34 +223,34 @@ export class SoundManager {
 
                 noise.buffer = buffer;
                 filter.type = 'highpass';
-                filter.frequency.value = 5000;
+                filter.frequency.value = 3000;
 
-                noiseGain.gain.setValueAtTime(0.2 * this.masterVolume, now);
-                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                noiseGain.gain.setValueAtTime(0.12 * this.masterVolume, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
 
                 noise.connect(filter);
                 filter.connect(noiseGain);
                 noiseGain.connect(ctx.destination);
 
                 noise.start(now);
-                noise.stop(now + 0.1);
+                noise.stop(now + 0.15);
 
-                // 中频成分
+                // 中频成分 - 更柔和
                 const osc = ctx.createOscillator();
                 const oscGain = ctx.createGain();
 
                 osc.type = 'triangle';
-                osc.frequency.setValueAtTime(200, now);
-                osc.frequency.exponentialRampToValueAtTime(100, now + 0.05);
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.1);
 
-                oscGain.gain.setValueAtTime(0.2 * this.masterVolume, now);
-                oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                oscGain.gain.setValueAtTime(0.15 * this.masterVolume, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
 
                 osc.connect(oscGain);
                 oscGain.connect(ctx.destination);
 
                 osc.start(now);
-                osc.stop(now + 0.1);
+                osc.stop(now + 0.15);
 
                 this.bgmNodes.push({ osc: noise, gain: noiseGain }, { osc, gain: oscGain });
             }
@@ -261,32 +259,32 @@ export class SoundManager {
         };
 
         // 启动各轨道
-        // 旋律: 每个音150ms
+        // 旋律: 每300ms一个音
         const melodyTimer = setInterval(() => {
             if (!this.bgmPlaying) {
                 clearInterval(melodyTimer);
                 return;
             }
             playMelody();
-        }, 150);
+        }, 300);
 
-        // 贝斯: 每600ms一个音
+        // 贝斯: 每1200ms一个音
         const bassTimer = setInterval(() => {
             if (!this.bgmPlaying) {
                 clearInterval(bassTimer);
                 return;
             }
             playBass();
-        }, 600);
+        }, 1200);
 
-        // 鼓点: 每300ms
+        // 鼓点: 每600ms
         const drumTimer = setInterval(() => {
             if (!this.bgmPlaying) {
                 clearInterval(drumTimer);
                 return;
             }
             playDrum();
-        }, 300);
+        }, 600);
 
         this.bgmTimer = { melodyTimer, bassTimer, drumTimer };
     }
