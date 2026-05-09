@@ -637,8 +637,8 @@ export class Game {
                 const topEdge = hitY - bulletHalf;
                 const bottomEdge = hitY + bulletHalf;
 
-                // 边界检查
-                if (rightEdge >= WIDTH || bottomEdge >= HEIGHT || leftEdge < 0 || topEdge < 0) {
+                // 边界检查（使用地图实际边界 210，而非画布边界 256/240）
+                if (rightEdge >= 210 || bottomEdge >= 210 || leftEdge < 2 || topEdge < 2) {
                     this.addExplosion(hitX, hitY);
                     this.addHitEffect(hitX, hitY, 'boundary', b.dir);
                     this.sound.playBoundaryHit();
@@ -916,8 +916,8 @@ export class Game {
                 const topEdge = hitY - bulletHalf;
                 const bottomEdge = hitY + bulletHalf;
 
-                // 边界检查
-                if (rightEdge >= WIDTH || bottomEdge >= HEIGHT || leftEdge < 0 || topEdge < 0) {
+                // 边界检查（使用地图实际边界 210，而非画布边界 256/240）
+                if (rightEdge >= 210 || bottomEdge >= 210 || leftEdge < 2 || topEdge < 2) {
                     this.addExplosion(hitX, hitY);
                     this.addHitEffect(hitX, hitY, 'boundary', b.dir);
                     this.sound.playBoundaryHit();
