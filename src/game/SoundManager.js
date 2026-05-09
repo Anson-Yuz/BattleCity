@@ -28,6 +28,7 @@ export class SoundManager {
     constructor() {
         this.ctx = null;
         this.enabled = true;
+        this.userInteracted = false;  // 跟踪用户交互状态
         this.masterVolume = 0.3;
         this.bgmTimer = null;  // BGM循环定时器
         this.bgmPlaying = false;
@@ -87,11 +88,9 @@ export class SoundManager {
 
     getCtx() {
         if (this.ctx) return this.ctx;
-        if (!this.enabled) return null;
+        if (!this.enabled || !this.userInteracted) return null;
         try {
             this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-            // 尝试恢复 (处理浏览器自动播放策略)
-            this.ctx.resume && this.ctx.resume();
         } catch(e) {
             this.enabled = false;
             return null;
@@ -100,9 +99,25 @@ export class SoundManager {
     }
 
     /**
+     * 标记用户已交互，启用音频
+     */
+    triggerUserInteraction() {
+        this.userInteracted = true;
+    }
+
+    /**
      * 确保AudioContext已启动 (在用户交互后调用)
      */
     resumeAudio() {
+        // 如果还没有ctx且用户已交互，创建ctx
+        if (!this.ctx && this.userInteracted) {
+            try {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) {
+                this.enabled = false;
+                return;
+            }
+        }
         if (this.ctx && this.ctx.state === 'suspended') {
             this.ctx.resume();
         }

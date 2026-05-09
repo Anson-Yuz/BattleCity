@@ -201,11 +201,19 @@ export class Game {
         this.ctx.imageSmoothingEnabled = false;
         this.setupInput();
         requestAnimationFrame(this.update);
-        this.sound.playTitleBgm();
+        // AudioContext需要用户手势后才能启动，先不播放标题BGM
+        // 等待用户首次按键后再触发音频
     }
 
     setupInput() {
         document.addEventListener('keydown', e => {
+            // 首次用户交互后启用音频
+            if (this.sound && !this.sound.userInteracted) {
+                this.sound.triggerUserInteraction();
+                // 首次交互后播放标题BGM
+                this.sound.playTitleBgm();
+            }
+
             // 恢复AudioContext (处理浏览器自动播放策略)
             if (this.sound && this.sound.resumeAudio) {
                 this.sound.resumeAudio();
@@ -305,14 +313,14 @@ export class Game {
     startRound() {
         this.round++;
         if (this.round > 3) this.round = 1;
-        this.state = STATE.ROUND_START;
+        this.initLevel();  // 先初始化地图
+        this.state = STATE.ROUND_START;  // 后设置状态，确保map已准备好
         this.sound.playRound();
     }
 
     beginPlay() {
         this.state = STATE.PLAYING;
         this.screenFlash = 0;
-        this.initLevel();
         this.sound.stopBgm();  // 先停止可能正在播放的开始音效
         this.sound.playBgm();  // 开始游戏BGM
     }
@@ -481,7 +489,7 @@ export class Game {
                 const newY = p.y + slideDy;
 
                 if (!this.collidesMap(newX, newY, 12, 12)) {
-                    p.x = Math.max(TILE, Math.min(newX, (GRID_W - 2) * TILE));
+                    p.x = Math.max(TILE, Math.min(newX, (GRID_W - 1) * TILE));
                     p.y = Math.max(TILE, Math.min(newY, (GRID_H - 2) * TILE));
                     p.dir = p.slideDir;
 
@@ -503,7 +511,7 @@ export class Game {
                 const newY = p.y + dy;
 
                 if (!this.collidesMap(newX, newY, 12, 12)) {
-                    p.x = Math.max(TILE, Math.min(newX, (GRID_W - 2) * TILE));
+                    p.x = Math.max(TILE, Math.min(newX, (GRID_W - 1) * TILE));
                     p.y = Math.max(TILE, Math.min(newY, (GRID_H - 2) * TILE));
                 }
             }
@@ -530,7 +538,7 @@ export class Game {
                     }
                 }
                 // 边界限制
-                p.x = Math.max(TILE, Math.min(p.x, (GRID_W - 2) * TILE));
+                p.x = Math.max(TILE, Math.min(p.x, (GRID_W - 1) * TILE));
                 p.y = Math.max(TILE, Math.min(p.y, (GRID_H - 2) * TILE));
             }
         }
@@ -817,7 +825,7 @@ export class Game {
             }
 
             // 边界
-            e.x = Math.max(TILE, Math.min(e.x, (GRID_W - 2) * TILE));
+            e.x = Math.max(TILE, Math.min(e.x, (GRID_W - 1) * TILE));
             e.y = Math.max(TILE, Math.min(e.y, (GRID_H - 2) * TILE));
 
             // 射击 - 降低频率，更笨拙的AI不会频繁开枪
@@ -1193,6 +1201,11 @@ export class Game {
         // 6种道具均等概率
         const types = ['star', 'bomb', 'clock', 'helmet', 'shovel', 'tank'];
         const type = types[Math.floor(Math.random() * types.length)];
+
+        // 确保道具生成在有效范围内（玩家可到达的区域）
+        const maxX = (GRID_W - 1) * TILE - 8;
+        x = Math.min(x, maxX);
+        x = Math.max(TILE, x);
 
         this.powerups.push({ x, y, type, timer: 900 });
     }
@@ -1702,6 +1715,7 @@ export class Game {
         // 地图
         for (let y = 0; y < GRID_H; y++) {
             for (let x = 0; x < GRID_W; x++) {
+                if (!this.map || !this.map[y]) continue;
                 const tile = this.map[y][x];
                 const px = x * TILE;
                 const py = y * TILE;
