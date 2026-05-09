@@ -689,8 +689,8 @@ export class Game {
                             const localX = corner.x - tileLeft;
                             const localY = corner.y - tileTop;
                             const subIdx = (localY < 8 ? 0 : 2) + (localX >= 8 ? 1 : 0);
-                            if (brick[subIdx] === 1) {
-                                // 找到可破坏的子块，破坏它
+                            if (brick[subIdx] !== 0) {
+                                // 找到可破坏的子块（状态1或闪烁中2），破坏它
                                 destroyed = this.hitBrickSubBlock(tx, ty, corner.x, corner.y, b.pierce ? 2 : 1);
                                 break;
                             }
@@ -766,10 +766,26 @@ export class Game {
     }
 
     updateEnemies() {
-        if (this.enemiesFrozen) return;
-
         for (let i = this.enemies.length - 1; i >= 0; i--) {
             const e = this.enemies[i];
+
+            // 冻结时只处理死亡检测，移动和射击跳过
+            if (this.enemiesFrozen) {
+                if (!e.alive) {
+                    this.addExplosion(e.x + 8, e.y + 8);
+                    this.score += ENEMY_DATA[e.type].score;
+                    this.enemies.splice(i, 1);
+                    this.enemiesKilled++;
+                    this.sound.playExplosion();
+
+                    if (e.isRedFlash) {
+                        this.spawnPowerup(e.x, e.y, true);
+                    } else if (Math.random() < 0.05) {
+                        this.spawnPowerup(e.x, e.y, false);
+                    }
+                }
+                continue;
+            }
 
             // 检查是否在冰面上
             const enemyTileX = Math.floor((e.x + 8) / TILE);
@@ -945,7 +961,7 @@ export class Game {
                                 const localX = corner.x - tileLeft;
                                 const localY = corner.y - tileTop;
                                 const subIdx = (localY < 8 ? 0 : 2) + (localX >= 8 ? 1 : 0);
-                                if (brick[subIdx] === 1) {
+                                if (brick[subIdx] !== 0) {
                                     destroyed = this.hitBrickSubBlock(tx, ty, corner.x, corner.y, 1);
                                     break;
                                 }
@@ -1441,11 +1457,11 @@ export class Game {
         if (count > 1) {
             const adjacent = [];
             if (subIdx === 0 || subIdx === 1) {
-                if (brick[2] === 1) adjacent.push(2);
-                if (brick[3] === 1) adjacent.push(3);
+                if (brick[2] !== 0) adjacent.push(2);
+                if (brick[3] !== 0) adjacent.push(3);
             } else {
-                if (brick[0] === 1) adjacent.push(0);
-                if (brick[1] === 1) adjacent.push(1);
+                if (brick[0] !== 0) adjacent.push(0);
+                if (brick[1] !== 0) adjacent.push(1);
             }
             if (adjacent.length > 0) {
                 const pick = adjacent[Math.floor(Math.random() * adjacent.length)];
@@ -1992,30 +2008,148 @@ export class Game {
     renderBase(x, y)    { this.drawTileSprite(x, y, T_BASE); }
 
     renderPowerup(p) {
-        const powerupIndex = { star: 0, bomb: 1, clock: 2, helmet: 3, shovel: 4, tank: 5 };
-        const glowColors = { star: '#FFD700', bomb: '#FF0000', clock: '#00FFFF', helmet: '#C0C0C0', shovel: '#8B4513', tank: '#4CAF50' };
-        const idx = powerupIndex[p.type];
+        const glowColors = { star: '#FFD700', bomb: '#FF6600', clock: '#00d4ff', helmet: '#ffcc00', shovel: '#8B4513', tank: '#32CD32' };
 
-        // 霓虹灯效果：道具对应颜色光晕
+        this.ctx.save();
         this.ctx.shadowColor = glowColors[p.type] || '#FFFFFF';
-        this.ctx.shadowBlur = 6;
+        this.ctx.shadowBlur = 12;
 
-        if (this.spriteManager && this.spriteManager.loaded && idx !== undefined) {
-            this.spriteManager.drawPowerup(p.x, p.y, idx, this.frame);
+        if (this.spriteManager && this.spriteManager.loaded) {
+            const powerupIndex = { star: 0, bomb: 1, clock: 2, helmet: 3, shovel: 4, tank: 5 };
+            const idx = powerupIndex[p.type];
+            if (idx !== undefined) {
+                this.spriteManager.drawPowerup(p.x, p.y, idx, this.frame);
+            }
         } else {
-            // Fallback
-            const colors = { star: '#FFD700', bomb: '#333', clock: '#00BFFF', helmet: '#808080', shovel: '#8B4513', tank: '#4CAF50' };
-            this.ctx.fillStyle = colors[p.type] || '#FFF';
-            this.ctx.fillRect(p.x, p.y, 16, 16);
+            this._drawPowerupFallback(p.x, p.y, p.type, this.frame);
         }
 
-        // 闪烁
-        if (Math.floor(this.frame / 10) % 2 === 0) {
-            this.ctx.fillStyle = 'rgba(255,255,255,0.4)';
-            this.ctx.fillRect(p.x, p.y, 16, 16);
-        }
+        this.ctx.restore();
+    }
 
-        this.ctx.shadowBlur = 0;
+    _drawPowerupFallback(x, y, type, frame) {
+        const ctx = this.ctx;
+        const cx = x + 8;
+        const cy = y + 8;
+
+        // 闪烁效果
+        const visible = Math.floor(frame / 10) % 2 === 0;
+        if (!visible) return;
+
+        switch(type) {
+            case 'star':
+                // 星星 - 火力增强 - 五角星
+                ctx.fillStyle = '#ffcc00';
+                ctx.shadowColor = '#ffcc00';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i * 72 - 90) * Math.PI / 180;
+                    const r = i % 2 === 0 ? 7 : 3;
+                    const sx = cx + Math.cos(angle) * r;
+                    const sy = cy + Math.sin(angle) * r;
+                    if (i === 0) ctx.moveTo(sx, sy);
+                    else ctx.lineTo(sx, sy);
+                }
+                ctx.closePath();
+                ctx.fill();
+                // 中心高光
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+
+            case 'bomb':
+                // 炸弹 - 全屏击杀
+                ctx.fillStyle = '#333';
+                ctx.shadowColor = '#ff6600';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(cx, cy + 2, 6, 0, Math.PI * 2);
+                ctx.fill();
+                // 引信
+                ctx.fillStyle = '#ffcc00';
+                ctx.fillRect(cx - 1, cy - 6, 2, 5);
+                // 火花
+                ctx.fillStyle = '#ff6600';
+                ctx.beginPath();
+                ctx.arc(cx, cy - 6, 2, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+
+            case 'clock':
+                // 时钟 - 暂停敌人
+                ctx.fillStyle = '#fff';
+                ctx.shadowColor = '#00d4ff';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#333';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+                ctx.fill();
+                // 时针
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx, cy - 3);
+                ctx.stroke();
+                // 分针
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + 3, cy);
+                ctx.stroke();
+                break;
+
+            case 'helmet':
+                // 头盔 - 无敌防护
+                ctx.fillStyle = '#ffcc00';
+                ctx.shadowColor = '#ffcc00';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(cx, cy + 2, 6, Math.PI, 0, false);
+                ctx.fill();
+                ctx.fillRect(cx - 6, cy + 2, 12, 3);
+                // 高光
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(cx, cy - 1, 2, 0, Math.PI * 2);
+                ctx.fill();
+                break;
+
+            case 'shovel':
+                // 铁锹 - 基地护盾
+                ctx.fillStyle = '#8b4513';
+                ctx.shadowColor = '#8b4513';
+                ctx.shadowBlur = 4;
+                ctx.fillRect(cx - 1, cy - 5, 3, 10);
+                // 铲头
+                ctx.fillStyle = '#666';
+                ctx.beginPath();
+                ctx.moveTo(cx - 5, cy + 3);
+                ctx.lineTo(cx + 5, cy + 3);
+                ctx.lineTo(cx + 3, cy + 6);
+                ctx.lineTo(cx - 3, cy + 6);
+                ctx.closePath();
+                ctx.fill();
+                break;
+
+            case 'tank':
+                // 坦克 - 额外生命
+                ctx.fillStyle = '#32CD32';
+                ctx.shadowColor = '#32CD32';
+                ctx.shadowBlur = 8;
+                ctx.fillRect(cx - 4, cy - 2, 8, 6);
+                ctx.fillRect(cx - 1, cy - 5, 2, 4);
+                // 轮子
+                ctx.fillStyle = '#228B22';
+                ctx.fillRect(cx - 5, cy - 1, 2, 4);
+                ctx.fillRect(cx + 3, cy - 1, 2, 4);
+                break;
+        }
     }
 
     renderPlayer() {
