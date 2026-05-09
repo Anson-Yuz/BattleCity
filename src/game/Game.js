@@ -2468,136 +2468,86 @@ export class Game {
             return;
         }
 
-        // 霸气雄鹰基地
+        // ========== 呆萌小鸡基地 ==========
         const cx = x + 8, cy = y + 8;
 
-        // 底座
-        this.ctx.fillStyle = '#1a1208';
+        this.ctx.fillStyle = '#1a1a25';
         this.ctx.fillRect(x, y, TILE, TILE);
 
-        // 外发光效果
-        const pulse = 8 + Math.sin(this.frame * 0.1) * 2;
-        this.ctx.shadowColor = '#ff8800';
-        this.ctx.shadowBlur = pulse;
+        // 边框
+        this.ctx.strokeStyle = '#ffcc00';
+        this.ctx.lineWidth = 0.5;
+        this.ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
 
-        // 菱形金色底座
-        const baseGrad = this.ctx.createLinearGradient(x, y, x + TILE, y + TILE);
-        baseGrad.addColorStop(0, '#fff4b0');
-        baseGrad.addColorStop(0.2, '#ffd700');
-        baseGrad.addColorStop(0.4, '#ffb800');
-        baseGrad.addColorStop(0.6, '#ff9500');
-        baseGrad.addColorStop(0.8, '#ffb800');
-        baseGrad.addColorStop(1, '#ff6600');
-
-        this.ctx.fillStyle = baseGrad;
+        // 身体 - 圆滚滚小鸡
+        const bodyGrad = this.ctx.createRadialGradient(cx - 1, cy - 1, 0, cx, cy, 6);
+        bodyGrad.addColorStop(0, '#ffee88');
+        bodyGrad.addColorStop(0.7, '#ffdd44');
+        bodyGrad.addColorStop(1, '#eecc22');
+        this.ctx.fillStyle = bodyGrad;
         this.ctx.beginPath();
-        this.ctx.moveTo(cx, y + 0.5);
-        this.ctx.lineTo(x + TILE - 0.5, cy);
-        this.ctx.lineTo(cx, y + TILE - 0.5);
-        this.ctx.lineTo(x + 0.5, cy);
-        this.ctx.closePath();
-        this.ctx.fill();
-        this.ctx.shadowBlur = 0;
-
-        // 雄鹰头部轮廓
-        this.ctx.fillStyle = '#4a3000';
-        this.ctx.fillRect(cx - 3, y + 2, 6, 2);
-        this.ctx.fillRect(cx - 4, y + 3, 8, 2);
-        this.ctx.fillRect(cx - 2, y + 4, 4, 2);
-
-        // 雄鹰羽冠
-        this.ctx.fillStyle = '#ffd700';
-        this.ctx.beginPath();
-        this.ctx.moveTo(cx, y + 1);
-        this.ctx.lineTo(cx - 1.5, y + 3);
-        this.ctx.lineTo(cx + 1.5, y + 3);
-        this.ctx.closePath();
+        this.ctx.arc(cx, cy + 0.5, 5.5, 0, Math.PI * 2);
         this.ctx.fill();
 
-        // 鹰眼（凶狠有神）
-        this.ctx.fillStyle = '#ff0000';
+        // 翅膀
+        this.ctx.fillStyle = '#eedd33';
         this.ctx.beginPath();
-        this.ctx.arc(cx - 2, cy - 2, 1.2, 0, Math.PI * 2);
+        this.ctx.ellipse(cx - 5, cy + 1, 1.5, 2.5, -0.2, 0, Math.PI * 2);
         this.ctx.fill();
         this.ctx.beginPath();
-        this.ctx.arc(cx + 2, cy - 2, 1.2, 0, Math.PI * 2);
-        this.ctx.fill();
-
-        // 鹰眼瞳孔
-        this.ctx.fillStyle = '#000000';
-        this.ctx.beginPath();
-        this.ctx.arc(cx - 2, cy - 2, 0.5, 0, Math.PI * 2);
-        this.ctx.fill();
-        this.ctx.beginPath();
-        this.ctx.arc(cx + 2, cy - 2, 0.5, 0, Math.PI * 2);
+        this.ctx.ellipse(cx + 5, cy + 1, 1.5, 2.5, 0.2, 0, Math.PI * 2);
         this.ctx.fill();
 
-        // 鹰眼高光
+        // 鸡冠
+        this.ctx.fillStyle = '#ff4444';
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx - 2, y + 2);
+        this.ctx.quadraticCurveTo(cx - 2.5, y + 0.5, cx - 1.5, y + 1);
+        this.ctx.quadraticCurveTo(cx, y - 0.5, cx + 1.5, y + 1);
+        this.ctx.quadraticCurveTo(cx + 2.5, y + 0.5, cx + 2, y + 2);
+        this.ctx.fill();
+
+        // 眼睛
         this.ctx.fillStyle = '#ffffff';
         this.ctx.beginPath();
-        this.ctx.arc(cx - 2.3, cy - 2.3, 0.3, 0, Math.PI * 2);
+        this.ctx.ellipse(cx - 2, cy - 1, 2, 2.5, 0, 0, Math.PI * 2);
         this.ctx.fill();
         this.ctx.beginPath();
-        this.ctx.arc(cx + 1.7, cy - 2.3, 0.3, 0, Math.PI * 2);
+        this.ctx.ellipse(cx + 2, cy - 1, 2, 2.5, 0, 0, Math.PI * 2);
         this.ctx.fill();
 
-        // 喙（锐利）
-        this.ctx.fillStyle = '#ff8c00';
+        // 瞳孔
+        this.ctx.fillStyle = '#222';
         this.ctx.beginPath();
-        this.ctx.moveTo(cx - 1.5, cy);
-        this.ctx.lineTo(cx, cy + 3);
-        this.ctx.lineTo(cx + 1.5, cy);
-        this.ctx.closePath();
-        this.ctx.fill();
-
-        // 下颌
-        this.ctx.fillStyle = '#cc6600';
-        this.ctx.fillRect(cx - 1, cy + 1, 2, 1);
-
-        // 嘴内阴影
-        this.ctx.fillStyle = '#8b4500';
-        this.ctx.fillRect(cx - 0.5, cy + 1, 1, 1);
-
-        // 雄鹰胸部
-        const chestGrad = this.ctx.createLinearGradient(cx, cy, cx, cy + 4);
-        chestGrad.addColorStop(0, '#ffd700');
-        chestGrad.addColorStop(1, '#b8860b');
-        this.ctx.fillStyle = chestGrad;
-        this.ctx.beginPath();
-        this.ctx.moveTo(cx, cy);
-        this.ctx.lineTo(cx - 3, cy + 4);
-        this.ctx.lineTo(cx + 3, cy + 4);
-        this.ctx.closePath();
-        this.ctx.fill();
-
-        // 翅膀展开
-        this.ctx.fillStyle = '#8b6914';
-        this.ctx.beginPath();
-        this.ctx.moveTo(x + 2, cy);
-        this.ctx.lineTo(x + 1, cy - 2);
-        this.ctx.lineTo(x + 4, cy + 1);
-        this.ctx.closePath();
+        this.ctx.arc(cx - 1.5, cy - 0.8, 1, 0, Math.PI * 2);
         this.ctx.fill();
         this.ctx.beginPath();
-        this.ctx.moveTo(x + TILE - 2, cy);
-        this.ctx.lineTo(x + TILE - 1, cy - 2);
-        this.ctx.lineTo(x + TILE - 4, cy + 1);
-        this.ctx.closePath();
+        this.ctx.arc(cx + 2.5, cy - 0.8, 1, 0, Math.PI * 2);
         this.ctx.fill();
 
-        // 鹰爪装饰
-        this.ctx.fillStyle = '#ffd700';
-        this.ctx.fillRect(cx - 2, cy + 4, 1, 2);
-        this.ctx.fillRect(cx + 1, cy + 4, 1, 2);
-        this.ctx.fillRect(cx - 1, cy + 4, 1, 2);
-
-        // 底部装饰线
-        this.ctx.strokeStyle = '#ff6600';
-        this.ctx.lineWidth = 0.5;
+        // 眼睛高光
+        this.ctx.fillStyle = '#ffffff';
         this.ctx.beginPath();
-        this.ctx.moveTo(cx - 4, cy + 6);
-        this.ctx.lineTo(cx + 4, cy + 6);
-        this.ctx.stroke();
+        this.ctx.arc(cx - 1, cy - 1.2, 0.5, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.arc(cx + 3, cy - 1.2, 0.5, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 嘴巴
+        this.ctx.fillStyle = '#ff8833';
+        this.ctx.beginPath();
+        this.ctx.ellipse(cx, cy + 2, 1.5, 1, 0, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // 腮红
+        this.ctx.fillStyle = 'rgba(255, 150, 150, 0.5)';
+        this.ctx.beginPath();
+        this.ctx.ellipse(cx - 4, cy + 1, 1.2, 0.8, 0, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.beginPath();
+        this.ctx.ellipse(cx + 4, cy + 1, 1.2, 0.8, 0, 0, Math.PI * 2);
+        this.ctx.fill();
     }
 
     _drawPlayerFallback(x, y, dir) {
