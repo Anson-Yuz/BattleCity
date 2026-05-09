@@ -1348,6 +1348,7 @@ export class Game {
             }
         } else {
             // 重生 - 原版约2秒无敌时间
+            this.player.alive = true;
             this.player.x = PLAYER_SPAWN_X * TILE;
             this.player.y = PLAYER_SPAWN_Y * TILE;
             this.player.dir = DIR_UP;
