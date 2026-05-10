@@ -1378,7 +1378,10 @@ export class Game {
             this.player.alive = false;
             this.state = STATE.GAME_OVER;
             this.sound.stopBgm();  // 停止BGM
-            this.sound.playGameOver();
+            // 死亡后直接播放标题BGM，不播放游戏结束音效
+            if (this.sound.userInteracted) {
+                this.sound.playTitleBgm();
+            }
             if (this.score > this.hiScore) {
                 this.hiScore = this.score;
                 localStorage.setItem('bc_hi', this.hiScore.toString());
@@ -1406,7 +1409,10 @@ export class Game {
         // 基地被摧毁 - 直接游戏结束
         this.state = STATE.GAME_OVER;
         this.sound.stopBgm();
-        this.sound.playGameOver();
+        // 死亡后直接播放标题BGM，不播放游戏结束音效
+        if (this.sound.userInteracted) {
+            this.sound.playTitleBgm();
+        }
 
         if (this.score > this.hiScore) {
             this.hiScore = this.score;
@@ -1519,7 +1525,10 @@ export class Game {
         if (!this.baseAlive) {
             this.state = STATE.GAME_OVER;
             this.sound.stopBgm();  // 停止BGM
-            this.sound.playGameOver();
+            // 死亡后直接播放标题BGM，不播放游戏结束音效
+            if (this.sound.userInteracted) {
+                this.sound.playTitleBgm();
+            }
             if (this.score > this.hiScore) {
                 this.hiScore = this.score;
                 localStorage.setItem('bc_hi', this.hiScore.toString());

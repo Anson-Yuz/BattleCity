@@ -505,22 +505,29 @@ export class SoundManager {
 
     /**
      * 播放开始界面BGM
-     * 柔和的循环旋律
+     * 正弦波 + 800Hz低通 - 最柔和的旋律
      */
     playTitleBgm() {
+        // 防止重复播放
         if (this.bgmPlaying) return;
         this.stopBgm();
-        this.bgmPlaying = true;
 
         const ctx = this.getCtx();
         if (!ctx) return;
 
-        // 标题BGM旋律 - 舒缓循环
+        this.bgmPlaying = true;
+
+        // 更简单、更柔和的旋律 - 简单上下行循环
         const titleMelody = [
-            [392.00, 400], [440.00, 400], [493.88, 400], [523.25, 400],  // G4 A4 B4 C5
-            [587.33, 400], [523.25, 400], [493.88, 400], [440.00, 400],  // D5 C5 B4 A4
-            [392.00, 400], [349.23, 400], [329.63, 400], [293.66, 400],  // G4 F4 E4 D4
-            [329.63, 400], [392.00, 400], [440.00, 400], [392.00, 800],  // E4 G4 A4 G4
+            // G4 → A4 → B4 → C5 → D5 (上行)
+            [392.00, 500], [440.00, 500], [493.88, 500], [523.25, 500], [587.33, 500],
+            // D5 → C5 → B4 → A4 → G4 (下行)
+            [587.33, 500], [523.25, 500], [493.88, 500], [440.00, 500], [392.00, 500],
+            // 停顿一下
+            [392.00, 300],
+            // 重复 A4 → G4 → E4 → D4 (小调下行)
+            [440.00, 500], [392.00, 500], [329.63, 500], [293.66, 600],
+            [293.66, 400], [329.63, 400], [392.00, 800],  // 回到主音 G4
         ];
 
         let index = 0;
@@ -533,15 +540,15 @@ export class SoundManager {
             const gain = ctx.createGain();
             const filter = ctx.createBiquadFilter();
 
-            osc.type = 'triangle';
+            osc.type = 'sine';  // 正弦波，最柔和的音色
             osc.frequency.value = freq;
 
             filter.type = 'lowpass';
-            filter.frequency.value = 1500;
+            filter.frequency.value = 800;  // 800Hz低通，更闷更柔和
 
             const now = ctx.currentTime;
-            gain.gain.setValueAtTime(0.12 * this.masterVolume, now);
-            gain.gain.setValueAtTime(0.12 * this.masterVolume, now + duration/1000 * 0.7);
+            gain.gain.setValueAtTime(0.10 * this.masterVolume, now);
+            gain.gain.setValueAtTime(0.10 * this.masterVolume, now + duration/1000 * 0.8);
             gain.gain.exponentialRampToValueAtTime(0.001, now + duration/1000);
 
             osc.connect(filter);
