@@ -200,13 +200,13 @@ export class Game {
     start() {
         this.ctx.imageSmoothingEnabled = false;
         this.setupInput();
-        // 尝试预初始化音频上下文（如果用户已交互过，如页面刷新）
+        // 预初始化音频（尝试创建/恢复AudioContext）
         if (this.sound && this.sound.resumeAudio) {
             this.sound.resumeAudio();
-            // 如果之前已有交互，立即播放标题BGM
-            if (this.sound.userInteracted) {
-                this.sound.playTitleBgm();
-            }
+        }
+        // 尝试播放标题BGM（如果AudioContext未就绪会静默失败，用户按键后会正常播放）
+        if (this.sound && this.sound.playTitleBgm) {
+            this.sound.playTitleBgm();
         }
         requestAnimationFrame(this.update);
     }
