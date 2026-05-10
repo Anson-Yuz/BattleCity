@@ -10,20 +10,22 @@
         body {
             background: #1a1a1a;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
+            padding-top: 20px;
             min-height: 100vh;
-            overflow: hidden;
+            overflow-y: auto;
             font-family: 'Press Start 2P', 'Courier New', monospace;
         }
+        /* 游戏容器 - 整体缩放，居中显示 */
         #gameContainer {
-            position: relative;
-            width: 256px;
-            height: 280px;
+            display: flex;
+            flex-direction: column;
+            transform-origin: top center;
             margin: 0 auto;
         }
         #gameCanvas {
-            /* No border - matches FC original */
+            display: block;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
