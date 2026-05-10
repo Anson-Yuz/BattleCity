@@ -16,31 +16,108 @@
             overflow: hidden;
             font-family: 'Press Start 2P', 'Courier New', monospace;
         }
+        #gameContainer {
+            position: relative;
+            width: 256px;
+            height: 280px;
+            margin: 0 auto;
+        }
         #gameCanvas {
             /* No border - matches FC original */
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
+        /* 操作引导面板 - 弱化融合方案 */
+        #tutorialPanel {
+            width: 256px;
+            height: 40px;
+            background: rgba(10, 10, 18, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            position: relative;
+            margin: 0 auto;
+            flex-shrink: 0;
+        }
+        #tutorialPanel::before {
+            display: none;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 0 12px;
+        }
+        .key {
+            min-width: 18px;
+            height: 14px;
+            background: rgba(40, 40, 60, 0.6);
+            border: none;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5px;
+            color: #8a8a9a;
+            text-shadow: none;
+            box-shadow: none;
+            font-family: 'Press Start 2P', monospace;
+        }
+        .key.wide { min-width: 40px; font-size: 4px; }
+        .key-row { display: flex; gap: 2px; }
+        .action-label { font-size: 5px; color: #5a5a6a; font-family: 'Press Start 2P', monospace; }
+        .separator {
+            width: 1px;
+            height: 28px;
+            background: rgba(60, 60, 80, 0.3);
+        }
     </style>
 </head>
 <body>
-    <!-- 原版FC风格：UI直接绘制在游戏画面上方区域 -->
-    <canvas id="gameCanvas" width="256" height="240"></canvas>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="256" height="240"></canvas>
+        <div id="tutorialPanel">
+            <div class="control-group">
+                <div class="key-row">
+                    <div class="key">W</div>
+                    <div class="key">A</div>
+                    <div class="key">S</div>
+                    <div class="key">D</div>
+                </div>
+                <span class="action-label">MOVE</span>
+            </div>
+            <div class="separator"></div>
+            <div class="control-group">
+                <div class="key wide">SPACE</div>
+                <span class="action-label">SHOOT</span>
+            </div>
+            <div class="separator"></div>
+            <div class="control-group">
+                <div class="key">P</div>
+                <span class="action-label">PAUSE</span>
+            </div>
+        </div>
+    </div>
     <script>
-        // 动态缩放：让256x240自动适配窗口大小
+        // 动态缩放：使用 transform 整体缩放
         function resizeCanvas() {
-            const canvas = document.getElementById('gameCanvas');
+            const container = document.getElementById('gameContainer');
             const windowW = window.innerWidth;
             const windowH = window.innerHeight;
-            const gameW = 256, gameH = 240;
+            const gameW = 256, gameH = 280; // canvas 240 + panel 40
 
             // 计算最佳缩放比例（保持像素完美）
             const scaleX = Math.floor(windowW / gameW);
             const scaleY = Math.floor(windowH / gameH);
             const scale = Math.max(1, Math.min(scaleX, scaleY));
 
-            canvas.style.width = (gameW * scale) + 'px';
-            canvas.style.height = (gameH * scale) + 'px';
+            // 使用 transform 缩放整体
+            container.style.transform = `scale(${scale})`;
+            container.style.width = gameW + 'px';
+            container.style.height = gameH + 'px';
         }
         resizeCanvas();
         window.addEventListener('resize', resizeCanvas);
