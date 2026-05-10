@@ -29,6 +29,7 @@ export class SoundManager {
         this.ctx = null;
         this.enabled = true;
         this.userInteracted = false;  // 跟踪用户交互状态
+        this.pendingTitleBgm = false;  // 标记标题BGM是否等待播放
         this.masterVolume = 0.3;
         this.bgmTimer = null;  // BGM循环定时器
         this.bgmPlaying = false;
@@ -103,6 +104,11 @@ export class SoundManager {
      */
     triggerUserInteraction() {
         this.userInteracted = true;
+        // 检查是否有待播放的标题BGM
+        if (this.pendingTitleBgm) {
+            this.pendingTitleBgm = false;
+            this.playTitleBgm();
+        }
     }
 
     /**
@@ -522,7 +528,11 @@ export class SoundManager {
         this.stopBgm();
 
         const ctx = this.getCtx();
-        if (!ctx) return;
+        if (!ctx) {
+            // AudioContext未就绪，标记等待用户交互后播放
+            this.pendingTitleBgm = true;
+            return;
+        }
 
         this.bgmPlaying = true;
 
