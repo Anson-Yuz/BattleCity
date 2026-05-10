@@ -200,9 +200,15 @@ export class Game {
     start() {
         this.ctx.imageSmoothingEnabled = false;
         this.setupInput();
+        // 尝试预初始化音频上下文（如果用户已交互过，如页面刷新）
+        if (this.sound && this.sound.resumeAudio) {
+            this.sound.resumeAudio();
+            // 如果之前已有交互，立即播放标题BGM
+            if (this.sound.userInteracted) {
+                this.sound.playTitleBgm();
+            }
+        }
         requestAnimationFrame(this.update);
-        // AudioContext需要用户手势后才能启动，先不播放标题BGM
-        // 等待用户首次按键后再触发音频
     }
 
     setupInput() {
