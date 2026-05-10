@@ -280,6 +280,10 @@ export class Game {
         this.screenFlash = 0;
         localStorage.removeItem('bc_progress');
         this.hasSavedProgress = false;
+        // 返回标题画面时重新播放标题BGM
+        if (this.sound.userInteracted) {
+            this.sound.playTitleBgm();
+        }
     }
 
     checkSavedProgress() {
