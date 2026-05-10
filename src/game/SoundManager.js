@@ -127,8 +127,17 @@ export class SoundManager {
      * 停止BGM循环
      */
     stopBgm() {
+        // 停止所有定时器（处理单timer和对象形式的timer）
         if (this.bgmTimer) {
-            clearInterval(this.bgmTimer);
+            if (typeof this.bgmTimer === 'object') {
+                // playBgm() 使用对象形式 { melodyTimer, bassTimer, drumTimer }
+                if (this.bgmTimer.melodyTimer) clearInterval(this.bgmTimer.melodyTimer);
+                if (this.bgmTimer.bassTimer) clearInterval(this.bgmTimer.bassTimer);
+                if (this.bgmTimer.drumTimer) clearInterval(this.bgmTimer.drumTimer);
+            } else {
+                // playTitleBgm() 使用单个timer
+                clearInterval(this.bgmTimer);
+            }
             this.bgmTimer = null;
         }
         // 停止所有BGM节点
