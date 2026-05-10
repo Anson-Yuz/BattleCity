@@ -1069,6 +1069,10 @@ export class Game {
             const spawnIdx = this.enemiesSpawned % 4;
             const sp = SPAWN_POINTS[spawnIdx];
 
+            // 出生点边界校验：确保坐标在屏幕内
+            const spawnX = Math.max(0, Math.min(sp.x * TILE, WIDTH - 16));
+            const spawnY = Math.max(0, Math.min(sp.y * TILE, HEIGHT - 16));
+
             // 检查出生点是否可用于16x16坦克（检查周围1格范围）
             if (!this.isSpawnPointClear(sp.x, sp.y)) {
                 // 出生点不空，跳过本次生成（不消耗本波名额）
@@ -1098,8 +1102,8 @@ export class Game {
             }
 
             this.enemies.push({
-                x: sp.x * TILE,
-                y: sp.y * TILE,
+                x: spawnX,
+                y: spawnY,
                 dir: spawnDir,
                 type: type,
                 alive: true,
