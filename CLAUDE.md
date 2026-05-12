@@ -71,3 +71,98 @@ AI 是强大的工具，但不能替代有经验的开发者。始终审查 AI �
 - **检查错误**: 使用前务必检查代码错误
 - **测试代码**: 确保生成的代码按预期工作
 - **化为己用**: 不要害怕修改代码以适应特定需求
+
+---
+
+## Quality Gateway - 100% 完成度保障机制
+
+### 核心原则
+**每次代码提交必须是 100% 完成状态**，不允许有未完成的工作。
+
+### openspec 变更生命周期
+
+| 状态 | 定义 | 允许操作 |
+|------|------|----------|
+| `in-progress` | 进行中 | 继续实现 |
+| `complete` | 已完成（任务100%） | 可以归档 |
+| `archived` | 已归档 | 只读 |
+
+**只有归档到 `openspec/changes/archive/` 才算真正完成**
+
+### 开发流程（强制）
+
+```
+/opsx:propose → /opsx:apply → 完成所有任务 → /opsx:archive → git commit
+```
+
+### 禁止的行为
+
+- ❌ 不归档就 commit
+- ❌ 有 `in-progress` 变更时开发新功能
+- ❌ 提交有未完成任务的变更
+- ❌ 跳过 pre-commit 检查
+
+### 提交前检查清单
+
+```bash
+# 1. 检查所有变更状态
+openspec list --json
+
+# 2. 检查任务完成度
+openspec status --change "<name>" --json | jq '.progress'
+
+# 3. 检查是否有 complete 但未归档的
+openspec list --json | jq -r '.changes[] | select(.status=="complete") | .name'
+
+# 4. 代码语法检查
+node --check src/game/Game.js
+
+# 5. 确保无 TODO/FIXME
+grep -r "TODO\|FIXME" src/
+```
+
+### 100% 完成判定标准
+
+| 层面 | 检查项 | 通过标准 |
+|------|--------|----------|
+| 代码 | 语法正确、无TODO、碰撞箱统一 | `node --check` 通过 |
+| Openspec | 所有 artifact done，tasks 100% | `openspec status --json` |
+| Git | 无未完成的修改 | `git status` 干净 |
+| 归档 | 变更已归档 | `openspec/changes/archive/` |
+
+### 质量工具脚本
+
+```bash
+./scripts/quality-gateway.sh check    # 检查所有变更状态
+./scripts/quality-gateway.sh blocked # 检查未完成任务
+./scripts/quality-gateway.sh ready   # 检查可归档的变更
+```
+
+### 功能/Bug修复流程
+
+**功能开发**:
+1. `/opsx:propose <change-name>` 创建变更
+2. `/opsx:apply` 开始实施
+3. 逐个完成任务，标记 `- [x]`
+4. 验证完成度: `openspec status --change <name>`
+5. `/opsx:archive` 归档
+6. `git commit`
+
+**Bug修复**:
+1. `openspec new change "fix-xxx-bug"` 创建变更
+2. 实现修复
+3. 更新 tasks.md 标记完成
+4. `openspec archive`
+5. `git commit`
+
+---
+
+## 坦克碰撞与AI修复（已完成）
+
+**关键修改**:
+- 碰撞箱统一 14×14（居中于 16×16 sprite，每边缩进1px）
+- `checkTankCollisions()` 检测 P vs E、E vs E 卡位阻挡
+- `getFacingPlayerDirection()` 80%概率朝向玩家
+- 移动前检测 `collisionWith` 标记阻止碰撞后移动
+
+**验证方式**: 运行 `npm run dev` 测试碰撞和AI行为

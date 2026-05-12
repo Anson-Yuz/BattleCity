@@ -408,6 +408,7 @@ export class Game {
 
         // 创建玩家
         this.player = {
+            type: 'player',
             x: PLAYER_SPAWN_X * TILE,
             y: PLAYER_SPAWN_Y * TILE,
             dir: DIR_UP,
@@ -451,6 +452,7 @@ export class Game {
 
     updateGame() {
         this.updatePlayer();
+        this.checkTankCollisions();  // 坦克间碰撞检测（卡位阻挡）
         this.updateEnemies();
         this.updatePlayerBullets();
         this.updateEnemyBullets();
@@ -498,7 +500,7 @@ export class Game {
                 const newX = p.x + slideDx;
                 const newY = p.y + slideDy;
 
-                if (!this.collidesMap(newX, newY, 12, 12)) {
+                if (!this.collidesMap(newX, newY, 14, 14)) {
                     p.x = Math.max(TILE, Math.min(newX, (GRID_W - 1) * TILE));
                     p.y = Math.max(TILE, Math.min(newY, (GRID_H - 2) * TILE));
                     p.dir = p.slideDir;
@@ -520,7 +522,7 @@ export class Game {
                 const newX = p.x + dx;
                 const newY = p.y + dy;
 
-                if (!this.collidesMap(newX, newY, 12, 12)) {
+                if (!this.collidesMap(newX, newY, 14, 14)) {
                     p.x = Math.max(TILE, Math.min(newX, (GRID_W - 1) * TILE));
                     p.y = Math.max(TILE, Math.min(newY, (GRID_H - 2) * TILE));
                 }
@@ -540,11 +542,17 @@ export class Game {
                 // 分离检测：可以分别沿X或Y方向滑动
                 // 只有在移动间隔到达时才实际移动
                 if (p.moveInterval === 0) {
-                    if (dx !== 0 && !this.collidesMap(p.x + dx, p.y, 12, 12)) {
-                        p.x += dx;
-                    }
-                    if (dy !== 0 && !this.collidesMap(p.x, p.y + dy, 12, 12)) {
-                        p.y += dy;
+                    // 坦克间碰撞检测 - 如果与敌方坦克碰撞，禁止移动
+                    const blocked =
+                        p.collisionWith && p.collisionWith.alive &&
+                        (p.collisionWith.type !== 'player' || p.collisionWith !== p);
+                    if (!blocked) {
+                        if (dx !== 0 && !this.collidesMap(p.x + dx, p.y, 14, 14)) {
+                            p.x += dx;
+                        }
+                        if (dy !== 0 && !this.collidesMap(p.x, p.y + dy, 14, 14)) {
+                            p.y += dy;
+                        }
                     }
                 }
                 // 边界限制
@@ -775,6 +783,27 @@ export class Game {
         }
     }
 
+    // 获取朝向玩家的方向
+    getFacingPlayerDirection(e) {
+        if (!this.player || !this.player.alive) {
+            return Math.floor(Math.random() * 4);
+        }
+        const playerCenterX = this.player.x + 8;
+        const playerCenterY = this.player.y + 8;
+        const enemyCenterX = e.x + 8;
+        const enemyCenterY = e.y + 8;
+        const dx = playerCenterX - enemyCenterX;
+        const dy = playerCenterY - enemyCenterY;
+
+        if (Math.abs(dx) > Math.abs(dy)) {
+            // 水平方向更近
+            return dx > 0 ? DIR_RIGHT : DIR_LEFT;
+        } else {
+            // 垂直方向更近
+            return dy > 0 ? DIR_DOWN : DIR_UP;
+        }
+    }
+
     updateEnemies() {
         for (let i = this.enemies.length - 1; i >= 0; i--) {
             const e = this.enemies[i];
@@ -810,7 +839,12 @@ export class Game {
                 // 原版FC：方向随机变化（不是每帧都变，而是累计概率）
                 if (e.moveTimer > 30 + Math.random() * 60) {  // 0.5-1.5秒随机
                     e.moveTimer = 0;
-                    e.dir = Math.floor(Math.random() * 4);
+                    // 80%概率朝向玩家，20%概率随机
+                    if (Math.random() < 0.8 && this.player && this.player.alive) {
+                        e.dir = this.getFacingPlayerDirection(e);
+                    } else {
+                        e.dir = Math.floor(Math.random() * 4);
+                    }
                 }
                 e.slideDir = -1;
             } else if (e.slideDir === -1) {
@@ -833,7 +867,10 @@ export class Game {
             const newX = e.x + DX[moveDir] * speed;
             const newY = e.y + DY[moveDir] * speed;
 
-            if (!this.collidesMap(newX, newY, 12, 12)) {
+            // 检测与其他坦克的碰撞
+            const tankCollision = e.collisionWith && e.collisionWith.alive;
+
+            if (!tankCollision && !this.collidesMap(newX, newY, 14, 14)) {
                 e.x = newX;
                 e.y = newY;
                 e.actuallyMoved = true;
@@ -846,8 +883,31 @@ export class Game {
                     }
                 }
             } else {
-                // 撞墙后立即随机换方向（不要等timer，让AI更笨拙）
-                e.dir = Math.floor(Math.random() * 4);
+                // 撞墙或撞到其他坦克后换向
+                // 80%概率朝向玩家，20%随机
+                if (Math.random() < 0.8 && this.player && this.player.alive) {
+                    e.dir = this.getFacingPlayerDirection(e);
+                    // 检查换向后前方是否有其他坦克，有则随机换向
+                    const aheadX = e.x + DX[e.dir] * 16;
+                    const aheadY = e.y + DY[e.dir] * 16;
+                    let blockedByTank = false;
+                    for (const other of this.enemies) {
+                        if (other === e || !other.alive) continue;
+                        const dist = Math.abs(other.x - aheadX) + Math.abs(other.y - aheadY);
+                        if (dist < 14) {
+                            blockedByTank = true;
+                            break;
+                        }
+                    }
+                    if (blockedByTank) {
+                        e.dir = Math.floor(Math.random() * 4);
+                    }
+                } else {
+                    // 20%概率纯随机换向
+                    e.dir = Math.floor(Math.random() * 4);
+                }
+                // 换向后立即生效，不等待timer
+                e.moveTimer = 0;
             }
 
             // 边界
@@ -1029,8 +1089,8 @@ export class Game {
             if (this.player && this.player.alive) {
                 const bLeft = b.x - 2, bRight = b.x + 2;
                 const bTop = b.y - 2, bBottom = b.y + 2;
-                const pLeft = this.player.x + 2, pRight = this.player.x + 14;
-                const pTop = this.player.y + 2, pBottom = this.player.y + 14;
+                const pLeft = this.player.x + 1, pRight = this.player.x + 15;
+                const pTop = this.player.y + 1, pBottom = this.player.y + 15;
 
                 if (bRight > pLeft && bLeft < pRight && bBottom > pTop && bTop < pBottom) {
                     if (this.playerInvincible) {
@@ -1138,11 +1198,12 @@ export class Game {
     }
 
     collidesMap(x, y, w, h) {
+        // 14x14碰撞箱：x+1到x+14（左上角x向右1像素开始，右上角x+14）
         const corners = [
-            { x: x + 2, y: y + 2 },
-            { x: x + w - 2, y: y + 2 },
-            { x: x + 2, y: y + h - 2 },
-            { x: x + w - 2, y: y + h - 2 }
+            { x: x + 1, y: y + 1 },
+            { x: x + w - 1, y: y + 1 },
+            { x: x + 1, y: y + h - 1 },
+            { x: x + w - 1, y: y + h - 1 }
         ];
 
         for (const c of corners) {
@@ -1329,9 +1390,9 @@ export class Game {
 
             for (const e of this.enemies) {
                 if (!e.alive) continue;
-                // 敌人12x12碰撞箱：e.x+2到e.x+14
-                const eLeft = e.x + 2, eRight = e.x + 14;
-                const eTop = e.y + 2, eBottom = e.y + 14;
+                // 敌人14x14碰撞箱：e.x+1到e.x+15（居中于16x16 sprite）
+                const eLeft = e.x + 1, eRight = e.x + 15;
+                const eTop = e.y + 1, eBottom = e.y + 15;
 
                 if (bRight > eLeft && bLeft < eRight && bBottom > eTop && bTop < eBottom) {
                     e.hp--;
@@ -1366,6 +1427,46 @@ export class Game {
             }
         }
     }
+
+    /**
+     * 坦克间碰撞检测 - FC原版卡位阻挡，禁止推动位移
+     * P vs E、E vs E 均检测，碰撞时双方保持原位不动
+     */
+    checkTankCollisions() {
+        const tanks = [];
+        if (this.player && this.player.alive) {
+            tanks.push(this.player);
+        }
+        for (const e of this.enemies) {
+            if (e.alive) tanks.push(e);
+        }
+
+        for (let i = 0; i < tanks.length; i++) {
+            for (let j = i + 1; j < tanks.length; j++) {
+                const t1 = tanks[i];
+                const t2 = tanks[j];
+
+                // 14x14碰撞箱（居中于16x16 sprite）
+                const t1Left = t1.x + 1, t1Right = t1.x + 15;
+                const t1Top = t1.y + 1, t1Bottom = t1.y + 15;
+                const t2Left = t2.x + 1, t2Right = t2.x + 15;
+                const t2Top = t2.y + 1, t2Bottom = t2.y + 15;
+
+                // AABB碰撞检测
+                if (t1Right > t2Left && t1Left < t2Right && t1Bottom > t2Top && t1Top < t2Bottom) {
+                    // 碰撞发生 - 双方保持原位，不推动位移
+                    // 标记碰撞状态，让坦克在移动时检测到并阻止移动
+                    t1.collisionWith = t2;
+                    t2.collisionWith = t1;
+                } else {
+                    // 无碰撞，清除标记
+                    if (t1.collisionWith === t2) t1.collisionWith = null;
+                    if (t2.collisionWith === t1) t2.collisionWith = null;
+                }
+            }
+        }
+    }
+
 
     playerHit() {
         if (!this.player || !this.player.alive) return;

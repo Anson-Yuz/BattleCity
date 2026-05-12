@@ -1,5 +1,4 @@
 import { defineConfig } from 'vite';
-import { resolve } from 'path';
 
 export default defineConfig({
   root: '.',
@@ -10,8 +9,16 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // 内联所有模块为一个文件
     rollupOptions: {
-      input: './index.html'
-    }
-  }
+      input: './index.html',
+      output: {
+        // 单文件输出，所有JS内联
+        inlineDynamicImports: true
+      }
+    },
+    assetsDir: 'assets',
+    cssCodeSplit: false
+  },
+  base: './'
 });

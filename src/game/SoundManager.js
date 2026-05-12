@@ -92,6 +92,9 @@ export class SoundManager {
         if (!this.enabled || !this.userInteracted) return null;
         try {
             this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
         } catch(e) {
             this.enabled = false;
             return null;
@@ -119,6 +122,9 @@ export class SoundManager {
         if (!this.ctx && this.userInteracted) {
             try {
                 this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
             } catch(e) {
                 this.enabled = false;
                 return;
