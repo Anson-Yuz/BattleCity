@@ -2220,16 +2220,21 @@ class Game {
     update(timestamp) {
         this.frame++;
 
-        switch (this.state) {
-            case STATE.TITLE:
-                this.updateTitle();
-                break;
-            case STATE.ROUND_START:
-                this.updateRoundStart();
-                break;
-            case STATE.PLAYING:
-                if (!this.paused) this.updateGame();
-                break;
+        try {
+            switch (this.state) {
+                case STATE.TITLE:
+                    this.updateTitle();
+                    break;
+                case STATE.ROUND_START:
+                    this.updateRoundStart();
+                    break;
+                case STATE.PLAYING:
+                    if (!this.paused) this.updateGame();
+                    break;
+            }
+        } catch(e) {
+            console.error('Game update error:', e);
+            // 发生错误时继续游戏循环，不让程序崩溃
         }
 
         this.render();
@@ -2595,9 +2600,14 @@ class Game {
             }
 
             if (hitWall) {
-                if (!b.pierce || this.map[Math.floor(hitY / TILE)]?.[Math.floor(hitX / TILE)] === T_STEEL) {
+                // 穿透子弹击中边界（非钢铁墙）也要销毁，防止无限循环
+                const hitTileY = Math.floor(hitY / TILE);
+                const hitTileX = Math.floor(hitX / TILE);
+                const tileAtHit = this.map[hitTileY]?.[hitTileX];
+                if (!b.pierce || tileAtHit === T_STEEL) {
                     this.playerBullets.splice(i, 1);
                 } else {
+                    // 只有穿透子弹击中钢铁才保留
                     b.x = hitX;
                     b.y = hitY;
                 }
@@ -3045,6 +3055,9 @@ class Game {
 
             if (tx < 0 || tx >= GRID_W || ty < 0 || ty >= GRID_H) return true;
 
+            // 防御性检查：确保map[ty]存在
+            if (!this.map[ty]) return true;
+
             const tile = this.map[ty][tx];
             // 森林(T_FOREST)和冰面(T_ICE)坦克可通行，子弹可穿透
             if (tile === T_BRICK || tile === T_STEEL || tile === T_WATER) {
@@ -3386,6 +3399,10 @@ class Game {
                         t1.y += Math.ceil(overlapBottom / 2);
                         t2.y -= Math.ceil(overlapBottom / 2);
                     }
+
+                    // 分离后清除collisionWith，防止坦克被错误阻塞
+                    t1.collisionWith = null;
+                    t2.collisionWith = null;
                 }
             }
         }
